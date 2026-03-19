@@ -106,3 +106,4 @@ Get-Content DB.sql | mysql -u root -pAditya@07
 - **Charts**: Status distribution (Doughnut), Issues by category (Bar)
 "# CIVIC_ISSUE" 
 "# CIVIC_ISSUE" 
+"# Civic-Issues-Portal" 
