@@ -3,84 +3,58 @@ from flask import Flask, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from config import Config
-from auth import auth_bp
-from issues import issues_bp
+from models.schema import ensure_core_schema
+from routes.auth_routes import auth_bp
+from routes.issue_routes import issues_bp
+from routes.admin_routes import admin_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = False
 
-FRONTEND_URL = os.getenv("FRONTEND_URL", "*")
-CORS(app, resources={r"/api/*": {"origins": [FRONTEND_URL, "http://localhost:5173"]}})
+raw_cors = os.getenv("CORS_ORIGIN") or os.getenv("FRONTEND_URL", "http://localhost:5173")
+allowed_origins = [origin.strip() for origin in raw_cors.split(",") if origin.strip()]
+
+if Config.FLASK_ENV != "production":
+    for local_origin in ["http://localhost:5173", "http://localhost:5174"]:
+        if local_origin not in allowed_origins:
+            allowed_origins.append(local_origin)
+
+CORS(
+    app,
+    resources={r"/api/*": {"origins": allowed_origins}},
+    supports_credentials=True,
+)
 jwt = JWTManager(app)
 
 os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)
 
-# Init Cloudinary if configured
+# === Initialize Cloudinary (Production Image Storage) ===
 if Config.USE_CLOUDINARY:
     import cloudinary
+    import cloudinary.uploader
     cloudinary.config(
         cloud_name=Config.CLOUDINARY_CLOUD_NAME,
         api_key=Config.CLOUDINARY_API_KEY,
         api_secret=Config.CLOUDINARY_API_SECRET,
+        secure=True,
     )
+    app.logger.info("✓ Cloudinary initialized for image storage")
+else:
+    app.logger.warning("⚠ Cloudinary not configured; images will be stored locally (not recommended for production)")
 
-# Create upvotes table if it doesn't exist yet
-def _ensure_upvotes_table():
-    from database import get_db
-    db = get_db()
-    try:
-        with db.cursor() as cursor:
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS issue_upvotes (
-                    issue_id INT NOT NULL,
-                    user_id  INT NOT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (issue_id, user_id),
-                    FOREIGN KEY (issue_id) REFERENCES issues(id) ON DELETE CASCADE,
-                    FOREIGN KEY (user_id)  REFERENCES users(id)  ON DELETE CASCADE
-                )
-            """)
-            db.commit()
-    finally:
-        db.close()
-
-
-def _ensure_feedback_table():
-    from database import get_db
-    db = get_db()
-    try:
-        with db.cursor() as cursor:
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS issue_feedback (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    issue_id INT NOT NULL,
-                    user_id INT NOT NULL,
-                    is_satisfied BOOLEAN NOT NULL,
-                    rating TINYINT NULL,
-                    comment TEXT NULL,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE KEY uniq_issue_user_feedback (issue_id, user_id),
-                    FOREIGN KEY (issue_id) REFERENCES issues(id) ON DELETE CASCADE,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-            """)
-            db.commit()
-    finally:
-        db.close()
-
+# === Initialize Database Schema ===
 with app.app_context():
     try:
-        _ensure_upvotes_table()
+        ensure_core_schema()
+        app.logger.info("✓ Database schema initialized")
     except Exception as e:
-        print(f"[WARN] Could not create upvotes table on startup: {e}")
-    try:
-        _ensure_feedback_table()
-    except Exception as e:
-        print(f"[WARN] Could not create feedback table on startup: {e}")
+        app.logger.error(f"✗ Schema initialization failed: {e}")
 
+# === Register Blueprints ===
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(issues_bp, url_prefix="/api/issues")
+app.register_blueprint(admin_bp, url_prefix="/api/admin")
 
 
 @app.route("/uploads/<path:filename>")
@@ -91,8 +65,14 @@ def serve_upload(filename):
 @app.route("/")
 @app.route("/api/health")
 def health():
-    return {"status": "ok", "message": "Civic Issue Portal API running", "docs": "Frontend at http://localhost:5173"}
+    return {
+        "status": "ok",
+        "message": "Civic Issue Portal API",
+        "environment": Config.FLASK_ENV,
+        "cloudinary": "enabled" if Config.USE_CLOUDINARY else "disabled",
+    }
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    port = int(os.getenv("PORT", 5000))
+    app.run(debug=Config.DEBUG, port=port, host="0.0.0.0")

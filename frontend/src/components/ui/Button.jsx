@@ -1,12 +1,13 @@
 import { cn } from "../../lib/utils";
 
 const variants = {
-  default: "btn-gradient text-white shadow-lg",
-  outline: "border border-white/15 text-slate-300 hover:bg-white/5 hover:border-white/25 backdrop-blur-sm",
-  ghost: "text-slate-400 hover:text-slate-200 hover:bg-white/5",
-  danger: "bg-red-500/90 hover:bg-red-500 text-white shadow-lg shadow-red-500/20",
-  success: "bg-emerald-500/90 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/20",
-  secondary: "bg-white/8 hover:bg-white/12 text-slate-200 border border-white/10",
+  primary: "btn-primary",
+  secondary: "btn-secondary",
+  accent: "btn-accent",
+  success: "btn-success",
+  danger: "btn-danger",
+  outline: "border border-blue-900 text-blue-900 hover:bg-blue-50",
+  ghost: "text-blue-900 hover:bg-blue-50",
 };
 
 const sizes = {
@@ -17,7 +18,7 @@ const sizes = {
 
 export function Button({
   children,
-  variant = "default",
+  variant = "primary",
   size = "md",
   className,
   loading,
@@ -26,8 +27,8 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all duration-200 focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer",
-        variants[variant] || variants.default,
+        "btn-base rounded-lg",
+        variants[variant] || variants.primary,
         sizes[size] || sizes.md,
         className
       )}
@@ -44,3 +45,4 @@ export function Button({
     </button>
   );
 }
+

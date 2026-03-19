@@ -1,0 +1,98 @@
+/* Government Portal Design Tokens */
+
+:root {
+  /* Primary Colors - Government Blue */
+  --color-primary-dark: #0B3D91;
+  --color-primary-main: #1047A7;
+  --color-primary-light: #2E5EBD;
+  
+  /* Secondary Colors */
+  --color-white: #FFFFFF;
+  --color-secondary-light: #F5F7FA;
+  
+  /* Accent Colors */
+  --color-accent-saffron: #FF9933;
+  --color-accent-green: #138808;
+  --color-accent-red: #D63031;
+  
+  /* Neutral */
+  --color-neutral-50: #F9F9F9;
+  --color-neutral-100: #F3F3F3;
+  --color-neutral-200: #E8E8E8;
+  --color-neutral-300: #D4D4D4;
+  --color-neutral-500: #808080;
+  --color-neutral-700: #454545;
+  --color-neutral-900: #1A1A1A;
+  
+  /* Status Colors */
+  --color-status-pending: #FFA500;
+  --color-status-in-progress: #0B5FDB;
+  --color-status-resolved: #05B341;
+  --color-status-rejected: #D63031;
+  
+  /* Typography */
+  --font-family-primary: 'Segoe UI', 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 24px;
+  --font-size-3xl: 32px;
+  --font-size-4xl: 40px;
+  
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 48px;
+  
+  /* Border Radius */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 2px 4px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.15);
+  --shadow-xl: 0 8px 16px rgba(0, 0, 0, 0.18);
+  
+  /* Transitions */
+  --transition-fast: 150ms ease-in-out;
+  --transition-normal: 250ms ease-in-out;
+}
+
+* {
+  font-family: var(--font-family-primary);
+}
+
+body {
+  background-color: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+  line-height: 1.6;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-neutral-100);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-neutral-300);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-neutral-500);
+}

@@ -1,161 +1,89 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-import { Activity, ArrowRight, Shield, Zap, Globe } from "lucide-react";
-import toast from "react-hot-toast";
-
-const features = [
-  { icon: <Zap size={18} />, title: "Instant Reporting", desc: "Submit issues in under 60 seconds with photo & GPS" },
-  { icon: <Globe size={18} />, title: "Live Tracking", desc: "Watch your issues move from pending to resolved in real-time" },
-  { icon: <Shield size={18} />, title: "AI Priority Engine", desc: "Smart severity scoring for faster municipal response" },
-];
+import { Link } from "react-router-dom";
+import { SignIn } from "@clerk/react";
+import { Shield, Lock } from "lucide-react";
 
 export default function LoginPage() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ email: "", password: "" });
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const user = await login(form.email, form.password);
-      toast.success(`Welcome back, ${user.name}!`);
-      navigate(user.role === "admin" ? "/admin" : "/dashboard");
-    } catch (err) {
-      toast.error(err.response?.data?.error || "Login failed");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen animated-bg flex">
-      {/* === LEFT PANEL === */}
-      <div className="hidden lg:flex flex-col flex-1 items-center justify-center p-12 relative overflow-hidden">
-        {/* Decorative orbs */}
-        <div className="absolute top-20 left-10 w-72 h-72 rounded-full blur-3xl opacity-20"
-          style={{ background: "radial-gradient(circle, #22d3ee, transparent)" }} />
-        <div className="absolute bottom-20 right-10 w-60 h-60 rounded-full blur-3xl opacity-15"
-          style={{ background: "radial-gradient(circle, #a855f7, transparent)" }} />
+    <div className="min-h-screen flex flex-col" style={{ background: "#F8FAFC" }}>
+      {/* Govt Top Strip */}
+      <div className="gov-top-strip">
+        <div className="section-container flex items-center justify-between">
+          <span className="text-xs">🇮🇳 Government of India | Ministry of Urban Development</span>
+          <span className="text-xs">🔒 Secure Citizen Portal</span>
+        </div>
+      </div>
+      <div className="tricolor-strip" />
 
-        <div className="relative z-10 max-w-md animate-fade-up">
-          {/* Logo */}
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 rounded-2xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #22d3ee, #a855f7)" }}>
-              <Activity size={22} className="text-white" />
-            </div>
-            <span className="text-xl font-bold gradient-text">CivicPortal</span>
+      <div className="flex-1 flex flex-col items-center justify-center py-10 px-4">
+        {/* Logo + branding */}
+        <div className="text-center mb-8">
+          <div
+            className="w-16 h-16 rounded-full flex items-center justify-center text-2xl mx-auto mb-4"
+            style={{ background: "linear-gradient(135deg,#0B3D91,#1A5BB5)", boxShadow: "0 4px 16px rgba(11,61,145,0.3)" }}
+          >
+            ⚖️
           </div>
+          <h1 style={{ fontFamily: "Rajdhani, sans-serif", fontWeight: 700, fontSize: "1.6rem", color: "#0B3D91", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+            Citizen Portal Login
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">Civic Grievance Management · Govt. of India</p>
+          <div className="tricolor-strip w-20 mx-auto mt-4 rounded-full" />
+        </div>
 
-          <h2 className="text-4xl font-black text-white mb-3 leading-tight">
-            Your voice,<br />
-            <span className="gradient-text">your city.</span>
-          </h2>
-          <p className="text-slate-400 text-base mb-10 leading-relaxed">
-            The smart platform connecting citizens with municipal authorities to fix civic issues faster than ever.
-          </p>
+        {/* Clerk Sign In — wide card, style matching govt theme */}
+        <div className="w-full max-w-lg">
+          <SignIn
+            redirectUrl="/"
+            appearance={{
+              layout: {
+                showOptionalFields: false,
+              },
+              elements: {
+                rootBox: "w-full",
+                card: "bg-white border border-slate-200 shadow-md rounded-2xl p-2",
+                headerTitle: "text-blue-900 font-bold text-xl",
+                headerSubtitle: "text-slate-500 text-sm",
+                formButtonPrimary:
+                  "bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg w-full py-2.5 transition-all",
+                footerActionLink: "text-blue-700 hover:text-blue-800 font-medium",
+                formFieldInput:
+                  "bg-white border border-slate-300 text-slate-800 rounded-lg px-3 py-2 text-sm focus:border-blue-800 focus:ring-2 focus:ring-blue-800/20 w-full",
+                formFieldLabel: "text-slate-700 font-semibold text-xs uppercase tracking-wide",
+                dividerLine: "bg-slate-200",
+                dividerText: "text-slate-400 text-xs",
+                socialButtonsBlockButton:
+                  "border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 transition-all font-medium",
+                card__internal: "gap-4",
+                identityPreviewText: "text-slate-700",
+                formResendCodeLink: "text-blue-700",
+                alertText: "text-red-600",
+                alert__danger: "bg-red-50 border border-red-200 rounded-lg",
+              },
+            }}
+          />
+        </div>
 
-          {/* Feature list */}
-          <div className="flex flex-col gap-5">
-            {features.map((f, i) => (
-              <div key={i} className="flex items-start gap-4">
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(34,211,238,0.12)", border: "1px solid rgba(34,211,238,0.2)", color: "#22d3ee" }}>
-                  {f.icon}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-200">{f.title}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{f.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+        <p className="mt-5 text-sm text-slate-500 text-center">
+          Don't have an account?{" "}
+          <Link to="/register" className="text-blue-700 font-semibold hover:underline">
+            Register as a Citizen
+          </Link>
+        </p>
+        <p className="mt-2 text-xs text-slate-400 text-center">
+          Admin?{" "}
+          <Link to="/admin/login" className="text-slate-600 font-medium hover:underline">
+            Go to Admin Login →
+          </Link>
+        </p>
 
-          {/* Stat bar */}
-          <div className="mt-12 grid grid-cols-3 gap-4">
-            {[["2,400+", "Issues Fixed"], ["98%", "Response Rate"], ["<24h", "Avg. SLA"]].map(([val, lab]) => (
-              <div key={lab} className="text-center">
-                <p className="text-xl font-black gradient-text">{val}</p>
-                <p className="text-xs text-slate-500 mt-0.5">{lab}</p>
-              </div>
-            ))}
-          </div>
+        <div className="flex items-center gap-2 text-xs text-slate-400 mt-6">
+          <Lock size={11} />
+          <span>Your data is secured under India's IT Act 2000</span>
         </div>
       </div>
 
-      {/* === RIGHT PANEL === */}
-      <div className="flex flex-1 items-center justify-center px-6 py-12 lg:max-w-md xl:max-w-lg">
-        <div className="w-full max-w-sm animate-fade-up delay-100">
-          {/* Mobile logo + back */}
-          <div className="lg:hidden flex items-center justify-between mb-8">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-                style={{ background: "linear-gradient(135deg, #22d3ee, #a855f7)" }}>
-                <Activity size={16} className="text-white" />
-              </div>
-              <span className="font-bold gradient-text">CivicPortal</span>
-            </div>
-            <Link to="/" className="text-xs text-slate-500 hover:text-slate-300 transition-colors">← Home</Link>
-          </div>
-
-          {/* Desktop back link */}
-          <div className="hidden lg:block mb-6">
-            <Link to="/" className="text-xs text-slate-500 hover:text-slate-300 transition-colors flex items-center gap-1">← Back to Home</Link>
-          </div>
-
-          <div className="mb-8">
-            <h1 className="text-2xl font-bold text-white">Welcome back</h1>
-            <p className="text-slate-500 mt-1 text-sm">Sign in to your account</p>
-          </div>
-
-          <div className="glass-strong rounded-2xl p-7"
-            style={{ border: "1px solid rgba(255,255,255,0.1)" }}>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <Input
-                label="Email Address"
-                type="email"
-                placeholder="you@example.com"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-              <Input
-                label="Password"
-                type="password"
-                placeholder="••••••••"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                required
-              />
-
-              <Button type="submit" loading={loading} size="lg" className="w-full mt-2">
-                Sign In
-                {!loading && <ArrowRight size={16} />}
-              </Button>
-            </form>
-
-            <div className="mt-5 text-center">
-              <p className="text-slate-500 text-sm">
-                No account?{" "}
-                <Link to="/register" className="font-medium" style={{ color: "#22d3ee" }}>
-                  Create one free
-                </Link>
-              </p>
-            </div>
-
-            {/* Demo credentials */}
-            <div className="mt-5 p-4 rounded-xl"
-              style={{ background: "rgba(168,85,247,0.08)", border: "1px solid rgba(168,85,247,0.2)" }}>
-              <p className="text-xs font-semibold mb-1.5" style={{ color: "#c084fc" }}>🔐 Admin Demo</p>
-              <p className="text-xs text-slate-400">admin@civic.gov · Admin@123</p>
-            </div>
-          </div>
-        </div>
+      <div style={{ background: "#072C6E" }} className="py-3 text-center text-xs text-blue-200/50">
+        © {new Date().getFullYear()} Civic Grievance Portal · Government of India · 🔒 Secured by NIC
       </div>
     </div>
   );

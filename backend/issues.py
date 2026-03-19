@@ -56,71 +56,130 @@ def add_timeline(db, issue_id, action, performed_by):
 def create_issue():
     user_id = get_jwt_identity()
 
+    # Required fields
     title = request.form.get("title", "").strip()
     description = request.form.get("description", "").strip()
     category = request.form.get("category", "").strip()
     severity = request.form.get("severity", "").strip()
     latitude = request.form.get("latitude")
     longitude = request.form.get("longitude")
+    
+    # Optional fields
     address = request.form.get("address", "").strip()
+    subcategory = request.form.get("subcategory", "").strip()
+    frequency = request.form.get("frequency", "first_time").strip()
+    contact_name = request.form.get("contact_name", "").strip()
+    contact_phone = request.form.get("contact_phone", "").strip()
+    contact_email = request.form.get("contact_email", "").strip()
+    consent_followup = request.form.get("consent_followup", "true").lower() == "true"
 
+    # Validation
     if not all([title, description, category, severity]):
-        return jsonify({"error": "title, description, category, severity are required"}), 400
+        return jsonify({"error": "title, description, category, and severity are required"}), 400
+
+    if len(title) < 3 or len(title) > 200:
+        return jsonify({"error": "Title must be between 3 and 200 characters"}), 400
+
+    if len(description) < 10 or len(description) > 2000:
+        return jsonify({"error": "Description must be between 10 and 2000 characters"}), 400
+
+    if severity not in ["low", "medium", "high", "critical"]:
+        return jsonify({"error": "Invalid severity level"}), 400
+
+    if not latitude or not longitude:
+        return jsonify({"error": "Latitude and longitude are required"}), 400
+
+    try:
+        lat, lon = float(latitude), float(longitude)
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid latitude or longitude"}), 400
+
+    # Validate coordinates are within reasonable bounds
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return jsonify({"error": "Invalid coordinates"}), 400
 
     # Duplicate detection within 30m radius
-    if latitude and longitude:
-        lat, lon = float(latitude), float(longitude)
-        db = get_db()
-        try:
-            with db.cursor() as cursor:
-                cursor.execute(
-                    "SELECT id, latitude, longitude FROM issues WHERE category = %s AND status != 'resolved' AND deleted_at IS NULL",
-                    (category,),
-                )
-                existing = cursor.fetchall()
-                for ex in existing:
-                    if ex["latitude"] and ex["longitude"]:
-                        dist = haversine(lat, lon, float(ex["latitude"]), float(ex["longitude"]))
-                        if dist <= 30:
-                            return jsonify({
-                                "error": "duplicate",
-                                "message": f"A similar issue already exists within 30m (Issue #{ex['id']}). Please check existing reports.",
-                                "existing_id": ex["id"],
-                            }), 409
-        finally:
-            db.close()
-
-    image_filename = None
-    if "image" in request.files:
-        file = request.files["image"]
-        if file and file.filename and allowed_file(file.filename):
-            if Config.USE_CLOUDINARY:
-                import cloudinary.uploader
-                result = cloudinary.uploader.upload(file, folder="civic_issues")
-                image_filename = result["secure_url"]
-            else:
-                ext = file.filename.rsplit(".", 1)[1].lower()
-                image_filename = f"{uuid.uuid4().hex}.{ext}"
-                file.save(os.path.join(Config.UPLOAD_FOLDER, image_filename))
-
-    priority = Config.PRIORITY_MAP.get(severity, "normal")
-    sla_hours = Config.SLA_HOURS.get(category, 48)
-
     db = get_db()
     try:
         with db.cursor() as cursor:
             cursor.execute(
-                """INSERT INTO issues (title, description, category, severity, latitude, longitude,
-                   image, address, status, priority, sla_hours, user_id)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending', %s, %s, %s)""",
+                """SELECT id, latitude, longitude FROM issues 
+                   WHERE category = %s AND status != 'resolved' AND deleted_at IS NULL
+                   LIMIT 50""",
+                (category,),
+            )
+            existing = cursor.fetchall()
+            for ex in existing:
+                if ex["latitude"] and ex["longitude"]:
+                    dist = haversine(lat, lon, float(ex["latitude"]), float(ex["longitude"]))
+                    if dist <= 30:
+                        return jsonify({
+                            "error": "duplicate",
+                            "message": f"A similar issue already exists within 30m of this location (Issue #{ex['id']}). Please check existing reports.",
+                            "existing_id": ex["id"],
+                        }), 409
+    finally:
+        db.close()
+
+    # Handle image upload
+    image_filename = None
+    if "image" in request.files:
+        file = request.files["image"]
+        if file and file.filename and allowed_file(file.filename):
+            try:
+                if Config.USE_CLOUDINARY:
+                    import cloudinary.uploader
+                    result = cloudinary.uploader.upload(file, folder="civic_issues")
+                    image_filename = result["secure_url"]
+                else:
+                    ext = file.filename.rsplit(".", 1)[1].lower()
+                    image_filename = f"{uuid.uuid4().hex}.{ext}"
+                    file.save(os.path.join(Config.UPLOAD_FOLDER, image_filename))
+            except Exception as e:
+                return jsonify({"error": f"Failed to upload image: {str(e)}"}), 500
+
+    # Determine priority based on severity
+    priority = Config.PRIORITY_MAP.get(severity, "normal")
+    sla_hours = Config.SLA_HOURS.get(category, 48)
+
+    # Insert issue
+    db = get_db()
+    try:
+        with db.cursor() as cursor:
+            cursor.execute(
+                """INSERT INTO issues 
+                   (title, description, category, severity, latitude, longitude,
+                    image, address, status, priority, sla_hours, user_id,
+                    subcategory, frequency, contact_name, contact_phone,
+                    contact_email, consent_followup)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'pending', %s, %s, %s,
+                           %s, %s, %s, %s, %s, %s)""",
                 (title, description, category, severity,
-                 latitude or None, longitude or None,
-                 image_filename, address or None, priority, sla_hours, user_id),
+                 lat, lon,
+                 image_filename, address or None, priority, sla_hours, user_id,
+                 subcategory or None, frequency, contact_name or None, 
+                 contact_phone or None, contact_email or None, consent_followup),
             )
             issue_id = cursor.lastrowid
-            add_timeline(db, issue_id, "Issue reported by citizen", user_id)
+            
+            # Add timeline entry
+            timeline_msg = f"Issue reported by citizen ({severity} priority)"
+            if frequency == "recurring":
+                timeline_msg += " - Recurring issue"
+            elif frequency == "chronic":
+                timeline_msg += " - Chronic/ongoing issue"
+            
+            add_timeline(db, issue_id, timeline_msg, user_id)
             db.commit()
-            return jsonify({"message": "Issue reported successfully", "id": issue_id}), 201
+            
+            return jsonify({
+                "message": "Issue reported successfully", 
+                "id": issue_id,
+                "severity": severity,
+                "priority": priority
+            }), 201
+    except Exception as e:
+        return jsonify({"error": f"Database error: {str(e)}"}), 500
     finally:
         db.close()
 

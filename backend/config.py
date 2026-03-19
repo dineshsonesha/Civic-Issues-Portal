@@ -4,24 +4,32 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class Config:
-    SECRET_KEY = os.getenv("SECRET_KEY", "civic_secret_key_2024")
-    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "civic_jwt_secret_2024")
+    # Flask & Security
+    FLASK_ENV = os.getenv("FLASK_ENV", "production")
+    DEBUG = os.getenv("DEBUG", "False").lower() == "true"
+    SECRET_KEY = os.getenv("SECRET_KEY", "change-this-in-production")
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-this-in-production")
 
+    # Database
     DB_HOST = os.getenv("DB_HOST", "localhost")
     DB_PORT = int(os.getenv("DB_PORT", "3306"))
     DB_USER = os.getenv("DB_USER", "root")
-    DB_PASSWORD = os.getenv("DB_PASSWORD", "Aditya@07")
+    DB_PASSWORD = os.getenv("DB_PASSWORD", "root")
     DB_NAME = os.getenv("DB_NAME", "civic_issue_portal")
 
+    # File Upload
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "uploads")
     ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
     MAX_CONTENT_LENGTH = 10 * 1024 * 1024  # 10MB
 
-    # Cloudinary (set these env vars in production for persistent image storage)
+    # Cloudinary (REQUIRED for production image storage)
     CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "")
     CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY", "")
     CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET", "")
-    USE_CLOUDINARY = bool(os.getenv("CLOUDINARY_CLOUD_NAME", ""))
+    USE_CLOUDINARY = bool(CLOUDINARY_CLOUD_NAME)
+
+    # Clerk (for server-side user sync if needed)
+    CLERK_WEBHOOK_SECRET = os.getenv("CLERK_WEBHOOK_SECRET", "")
 
     SLA_HOURS = {
         "garbage": 24,

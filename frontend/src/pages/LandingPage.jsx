@@ -1,245 +1,355 @@
 import { Link } from "react-router-dom";
 import {
-  MapPin, Shield, Zap, Users, BarChart3, CheckCircle, ArrowRight,
-  AlertTriangle, Droplets, Lightbulb, Trash2, Construction, Star,
+  Navigation2, BellRing, Gauge, LineChart, ThumbsUp, Camera,
+  ArrowRight, Star, Zap, MapPin, CheckCircle, FileText, TrendingUp, Phone,
 } from "lucide-react";
+import heroGovImage from "../assets/hero_gov.png";
+import citizensImage from "../assets/citizens_digital.png";
+
+const STATS = [
+  { value: "2,400+", label: "Issues Resolved",  icon: "✅", color: "#138808" },
+  { value: "98%",    label: "Satisfaction Rate",  icon: "⭐", color: "#FF9933" },
+  { value: "<48h",   label: "Avg. Resolution",    icon: "⚡", color: "#0B3D91" },
+  { value: "50+",    label: "Wards Covered",       icon: "🗺️", color: "#DC2626" },
+];
 
 const FEATURES = [
-  { icon: MapPin, title: "Geo-tagged Reports", desc: "Pin issues on an interactive map. Exact location, instant visibility for civic teams.", color: "#22d3ee" },
-  { icon: Shield, title: "Track in Real-Time", desc: "Monitor your report's lifecycle from submission to resolution with live status updates.", color: "#a855f7" },
-  { icon: Zap, title: "Fast Response", desc: "Municipal teams are notified instantly. Average resolution time under 48 hours.", color: "#f59e0b" },
-  { icon: BarChart3, title: "Analytics Dashboard", desc: "Admins get full analytics — trend charts, category breakdowns, and CSV export.", color: "#10b981" },
-  { icon: Users, title: "Community Upvotes", desc: "Upvote issues your neighbours reported. Higher votes get prioritised automatically.", color: "#f97316" },
-  { icon: CheckCircle, title: "Photo Evidence", desc: "Attach photos to your report for faster diagnosis and verification by authorities.", color: "#06b6d4" },
+  { icon: Navigation2, title: "Geo-tagged Reports",   desc: "Pin issues on an interactive map with exact GPS coordinates for instant civic team visibility.",         color: "#0B3D91" },
+  { icon: BellRing,    title: "Real-time Tracking",   desc: "Monitor your complaint lifecycle — from submission to resolution — with transparent status updates.",   color: "#138808" },
+  { icon: Gauge,       title: "Fast Response",         desc: "Municipal teams are notified instantly. Average resolution time under 48 hours across all categories.", color: "#FF9933" },
+  { icon: LineChart,   title: "Analytics Dashboard",  desc: "Administrators access full analytics — trend charts, category breakdowns, and CSV data exports.",       color: "#7C3AED" },
+  { icon: ThumbsUp,    title: "Community Upvotes",    desc: "Support neighbors' issues with upvotes. Higher community backing gets prioritized automatically.",      color: "#DC2626" },
+  { icon: Camera,      title: "Photo Evidence",        desc: "Attach images to your complaint for faster verification and resolution by authorities.",                color: "#0891B2" },
 ];
 
 const CATEGORIES = [
-  { icon: Construction, label: "Potholes", color: "#ef4444" },
-  { icon: Trash2, label: "Garbage", color: "#f97316" },
-  { icon: Droplets, label: "Water Leakage", color: "#3b82f6" },
-  { icon: Lightbulb, label: "Streetlights", color: "#f59e0b" },
-  { icon: AlertTriangle, label: "Road Damage", color: "#f97316" },
-  { icon: MapPin, label: "Drainage", color: "#22d3ee" },
+  { emoji: "🛣️",  label: "Potholes",       color: "#DC2626", bg: "#FEE2E2" },
+  { emoji: "🗑️",  label: "Garbage",        color: "#D97706", bg: "#FEF3C7" },
+  { emoji: "💧",  label: "Water Leakage",  color: "#0B3D91", bg: "#DBEAFE" },
+  { emoji: "💡",  label: "Streetlights",   color: "#FF9933", bg: "#FFF3E0" },
+  { emoji: "⚠️",  label: "Road Damage",   color: "#7C3AED", bg: "#EDE9FE" },
+  { emoji: "🌊",  label: "Drainage",       color: "#138808", bg: "#DCFCE7" },
 ];
 
-const STATS = [
-  { value: "2,400+", label: "Issues Resolved" },
-  { value: "98%", label: "Satisfaction Rate" },
-  { value: "<48h", label: "Avg. Resolution" },
-  { value: "50+", label: "Wards Covered" },
+const STEPS = [
+  { num: "01", title: "Create an Account", desc: "Register for free in under a minute. No paperwork, no waiting. Completely digital.", icon: FileText },
+  { num: "02", title: "Report the Issue",  desc: "Fill in the details, attach a photo, pin location on map, and submit your complaint.", icon: MapPin },
+  { num: "03", title: "Track Resolution",  desc: "Watch real-time status updates as authorities investigate and resolve your complaint.", icon: TrendingUp },
 ];
+
+const TESTIMONIALS = [
+  { name: "Priya Sharma", ward: "Ward 12, Delhi",  msg: "Reported a broken streetlight — fixed within 2 days! Incredibly easy to use.", rating: 5 },
+  { name: "Rahul Menon",  ward: "Ward 7, Mumbai",  msg: "The pothole causing accidents for months got fixed after I reported here. Outstanding.", rating: 5 },
+  { name: "Anita Joshi",  ward: "Ward 23, Jaipur", msg: "Finally a platform where citizens are actually heard. Resolved in 48 hours!", rating: 5 },
+];
+
 
 export default function LandingPage() {
   return (
-    <div className="animated-bg min-h-screen overflow-x-hidden text-slate-100">
-      {/* Ambient orbs */}
-      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-        <div style={{position:"absolute",top:"-10%",left:"-10%",width:600,height:600,borderRadius:"50%",background:"radial-gradient(circle,rgba(34,211,238,0.07) 0%,transparent 70%)"}} />
-        <div style={{position:"absolute",top:"30%",right:"-5%",width:400,height:400,borderRadius:"50%",background:"radial-gradient(circle,rgba(168,85,247,0.07) 0%,transparent 70%)"}} />
-        <div style={{position:"absolute",bottom:"-10%",left:"30%",width:500,height:500,borderRadius:"50%",background:"radial-gradient(circle,rgba(34,211,238,0.04) 0%,transparent 70%)"}} />
-      </div>
+    <div className="bg-white">
 
-      {/* ─── Navbar ─────────────────────────────────────── */}
-      <nav className="relative z-20 flex items-center justify-between px-6 md:px-12 py-5 border-b border-white/5"
-        style={{background:"rgba(5,11,20,0.8)",backdropFilter:"blur(20px)"}}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)"}}>
-            <MapPin size={16} className="text-white" />
-          </div>
-          <span className="font-bold text-lg gradient-text">CivicPortal</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link to="/login"
-            className="px-4 py-1.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white transition-colors"
-            style={{border:"1px solid rgba(255,255,255,0.1)"}}>
-            Sign In
-          </Link>
-          <Link to="/register"
-            className="px-4 py-1.5 rounded-xl text-sm font-semibold text-white transition-all"
-            style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)",boxShadow:"0 0 20px rgba(34,211,238,0.25)"}}>
-            Get Started
-          </Link>
-        </div>
-      </nav>
-
-      {/* ─── Hero ────────────────────────────────────────── */}
-      <section className="relative z-10 text-center px-4 pt-24 pb-20">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-6"
-          style={{background:"rgba(34,211,238,0.1)",border:"1px solid rgba(34,211,238,0.25)",color:"#22d3ee"}}>
-          <Zap size={11} /> Now serving 50+ municipal wards
-        </div>
-        <h1 className="text-4xl md:text-6xl lg:text-7xl font-black mb-6 leading-tight tracking-tight">
-          Your City, Your Voice.
-          <br />
-          <span className="gradient-text">Report. Track. Resolve.</span>
-        </h1>
-        <p className="text-slate-400 text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed">
-          CivicPortal connects citizens directly with municipal authorities. Report civic issues 
-          with photo evidence, track resolution in real-time, and help build a better city — together.
-        </p>
-        <div className="flex items-center justify-center gap-4 flex-wrap">
-          <Link to="/register"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-white text-base transition-all hover:scale-105"
-            style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)",boxShadow:"0 0 40px rgba(34,211,238,0.35)"}}>
-            Report an Issue <ArrowRight size={18} />
-          </Link>
-          <Link to="/login"
-            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-semibold text-slate-300 hover:text-white text-base transition-all"
-            style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)"}}>
-            Sign In to Dashboard
-          </Link>
-        </div>
-      </section>
-
-      {/* ─── Stats ───────────────────────────────────────── */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 pb-20">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {STATS.map((s) => (
-            <div key={s.label} className="glass-strong rounded-2xl p-6 text-center">
-              <p className="text-3xl md:text-4xl font-black gradient-text mb-1">{s.value}</p>
-              <p className="text-slate-400 text-sm">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── Features ────────────────────────────────────── */}
-      <section className="relative z-10 max-w-6xl mx-auto px-4 pb-24">
-        <div className="text-center mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-cyan-400 mb-3">Features</p>
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-100 mb-3">Everything you need to make change</h2>
-          <p className="text-slate-400 max-w-xl mx-auto">From reporting to resolution, we make civic engagement simple, transparent, and impactful.</p>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map((feat) => {
-            const FeatureIcon = feat.icon;
-            return (
-              <div key={feat.title} className="glass rounded-2xl p-6 group hover:border-white/15 transition-all"
-                style={{border:"1px solid rgba(255,255,255,0.07)"}}>
-                <div className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110"
-                  style={{background:`${feat.color}18`,border:`1px solid ${feat.color}30`}}>
-                  <FeatureIcon size={22} style={{color:feat.color}} />
+      {/* ─── Hero Section ────────────────────────────────────── */}
+      <section className="hero-gov py-16 md:py-24">
+        <div className="section-container">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            {/* Text */}
+            <div className="animate-fade-in-up">
+              {/* Official badge */}
+              <div className="flex items-center gap-2 mb-6">
+                <div
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold"
+                  style={{ background: "rgba(255,153,51,0.18)", border: "1px solid rgba(255,153,51,0.5)", color: "#FFB36B", letterSpacing: "0.04em" }}
+                >
+                  🏛️ OFFICIAL CIVIC GRIEVANCE PORTAL · GOVT. OF INDIA
                 </div>
-                <h3 className="font-semibold text-slate-100 mb-1.5">{feat.title}</h3>
-                <p className="text-slate-400 text-sm leading-relaxed">{feat.desc}</p>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* ─── Categories ──────────────────────────────────── */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 pb-24">
-        <div className="text-center mb-10">
-          <p className="text-xs font-semibold uppercase tracking-widest text-purple-400 mb-3">Issue Categories</p>
-          <h2 className="text-3xl font-bold text-slate-100">We cover every type of civic problem</h2>
-        </div>
-        <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
-          {CATEGORIES.map((cat) => {
-            const CatIcon = cat.icon;
-            return (
-              <div key={cat.label} className="glass rounded-2xl p-4 flex flex-col items-center gap-2.5 text-center group hover:scale-105 transition-all cursor-default"
-                style={{border:"1px solid rgba(255,255,255,0.07)"}}>
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{background:`${cat.color}18`,border:`1px solid ${cat.color}30`}}>
-                  <CatIcon size={20} style={{color:cat.color}} />
-                </div>
-                <span className="text-xs font-medium text-slate-300">{cat.label}</span>
+              <h1
+                style={{ fontFamily: "Rajdhani, sans-serif", fontWeight: 800, fontSize: "clamp(2.4rem,5vw,3.8rem)", color: "white", lineHeight: 1.08, letterSpacing: "0.01em" }}
+              >
+                Your City.<br />
+                <span style={{ color: "#FF9933", textShadow: "0 0 30px rgba(255,153,51,0.3)" }}>Your Voice.</span><br />
+                Your Right.
+              </h1>
+              <p className="text-blue-100/80 text-lg mt-5 mb-8 leading-relaxed max-w-lg">
+                Report civic issues directly to municipal authorities. Track complaints in real-time
+                and help build a transparent, better-governed India.
+              </p>
+
+              <div className="flex flex-wrap gap-3 mb-8">
+                <Link to="/register" className="btn-gov-white text-sm px-7 py-3">
+                  <FileText size={16} /> Report an Issue
+                </Link>
+                <Link to="/login"
+                  className="inline-flex items-center gap-2 px-7 py-3 rounded-lg text-sm font-semibold text-white/90 hover:text-white transition-all"
+                  style={{ background: "rgba(255,255,255,0.1)", border: "1.5px solid rgba(255,255,255,0.3)", backdropFilter: "blur(8px)" }}
+                >
+                  Sign In to Dashboard <ArrowRight size={16} />
+                </Link>
               </div>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* ─── How it works ────────────────────────────────── */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 pb-24">
-        <div className="text-center mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-3">How It Works</p>
-          <h2 className="text-3xl font-bold text-slate-100">Three simple steps</h2>
-        </div>
-        <div className="grid md:grid-cols-3 gap-6">
-          {[
-            { step: "01", title: "Create an account", desc: "Register for free in under a minute. No paperwork, no waiting." },
-            { step: "02", title: "Report the issue", desc: "Fill in the details, attach a photo, and pin the exact location on the map." },
-            { step: "03", title: "Track resolution", desc: "Watch real-time status updates as the team investigates and resolves your issue." },
-          ].map(({ step, title, desc }) => (
-            <div key={step} className="glass-strong rounded-2xl p-7 relative overflow-hidden">
-              <span className="absolute top-4 right-5 text-5xl font-black text-white/3 select-none">{step}</span>
-              <div className="text-xs font-bold text-cyan-400 mb-3 uppercase tracking-widest">{step}</div>
-              <h3 className="font-bold text-slate-100 text-lg mb-2">{title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ─── Testimonials ────────────────────────────────── */}
-      <section className="relative z-10 max-w-5xl mx-auto px-4 pb-24">
-        <div className="text-center mb-12">
-          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-400 mb-3">Community</p>
-          <h2 className="text-3xl font-bold text-slate-100">Trusted by thousands of citizens</h2>
-        </div>
-        <div className="grid md:grid-cols-3 gap-5">
-          {[
-            { name: "Priya Sharma", ward: "Ward 12", msg: "Reported a broken streetlight. Fixed within 2 days! Amazing service.", rating: 5 },
-            { name: "Rahul Menon", ward: "Ward 7", msg: "The pothole that caused accidents for months got fixed after I reported here.", rating: 5 },
-            { name: "Anita Joshi", ward: "Ward 23", msg: "Finally a way to actually be heard. My garbage overflow complaint was resolved in 48hrs.", rating: 5 },
-          ].map(({ name, ward, msg, rating }) => (
-            <div key={name} className="glass rounded-2xl p-6 flex flex-col gap-3">
-              <div className="flex gap-0.5">
-                {Array.from({length: rating}).map((_, i) => (
-                  <Star key={i} size={14} className="fill-amber-400 text-amber-400" />
+              {/* Trust badges row */}
+              <div className="flex flex-wrap gap-3">
+                {[
+                  { icon: "🔒", text: "100% Secure" },
+                  { icon: "🇮🇳", text: "Govt. Certified" },
+                  { icon: "📱", text: "Mobile Ready" },
+                  { icon: "⚡", text: "< 48h Response" },
+                ].map((b) => (
+                  <div key={b.text}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
+                    style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.75)" }}
+                  >
+                    <span>{b.icon}</span> {b.text}
+                  </div>
                 ))}
               </div>
-              <p className="text-slate-300 text-sm leading-relaxed italic">"{msg}"</p>
-              <div className="mt-auto pt-2 border-t border-white/5">
-                <p className="font-semibold text-slate-100 text-sm">{name}</p>
-                <p className="text-slate-500 text-xs">{ward}</p>
+
+              {/* Inline stat counters */}
+              <div className="grid grid-cols-4 gap-3 mt-8 pt-8 border-t border-white/10">
+                {STATS.map((s) => (
+                  <div key={s.label} className="text-center">
+                    <p className="text-2xl font-black text-white" style={{ fontFamily: "Rajdhani", color: s.color !== '#0B3D91' ? s.color : '#7CB8FF' }}>{s.value}</p>
+                    <p className="text-xs text-blue-100/60 mt-0.5 leading-tight">{s.label}</p>
+                  </div>
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* ─── CTA ─────────────────────────────────────────── */}
-      <section className="relative z-10 max-w-4xl mx-auto px-4 pb-20">
-        <div className="glass-strong rounded-3xl p-10 md:p-14 text-center relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0"
-            style={{background:"radial-gradient(ellipse at center,rgba(34,211,238,0.08) 0%,transparent 70%)"}} />
-          <h2 className="text-3xl md:text-4xl font-black text-slate-100 mb-4 relative z-10">
-            Ready to make your city better?
-          </h2>
-          <p className="text-slate-400 mb-8 max-w-lg mx-auto relative z-10">
-            Join thousands of active citizens. Registration is free, instant, and takes less than a minute.
-          </p>
-          <div className="flex items-center justify-center gap-4 flex-wrap relative z-10">
-            <Link to="/register"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-white text-base transition-all hover:scale-105"
-              style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)",boxShadow:"0 0 40px rgba(34,211,238,0.35)"}}>
-              Get Started Free <ArrowRight size={18} />
-            </Link>
-            <Link to="/login"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl font-semibold text-slate-300 hover:text-white text-base transition-all"
-              style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)"}}>
-              Sign In
-            </Link>
+            {/* Hero Image */}
+            <div className="relative hidden lg:flex flex-col gap-4">
+              <div className="absolute -inset-6 rounded-3xl opacity-15" style={{ background: "radial-gradient(ellipse,#FF9933 0%,transparent 70%)" }} />
+              <img
+                src={heroGovImage}
+                alt="Smart City Government Portal"
+                className="relative w-full rounded-2xl object-cover shadow-2xl"
+                style={{ border: "2px solid rgba(255,255,255,0.15)", maxHeight: "420px" }}
+              />
+              {/* Floating badge */}
+              <div className="absolute -bottom-4 -right-4 bg-white rounded-2xl px-4 py-3 shadow-xl border border-slate-100">
+                <p className="text-xs text-slate-500 font-medium">Avg. Resolution Time</p>
+                <p className="text-2xl font-black" style={{ fontFamily: "Rajdhani", color: "#138808" }}>48h</p>
+                <p className="text-xs text-green-600 font-semibold">↑ 94% faster this month</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── Footer ──────────────────────────────────────── */}
-      <footer className="relative z-10 border-t border-white/5 px-6 py-8 text-center text-xs text-slate-500"
-        style={{background:"rgba(5,11,20,0.6)"}}>
-        <div className="flex items-center justify-center gap-2 mb-2">
-          <div className="w-6 h-6 rounded-md flex items-center justify-center"
-            style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)"}}>
-            <MapPin size={12} className="text-white" />
+      {/* Tricolor divider */}
+      <div className="tricolor-strip" />
+
+      {/* ─── Stats Bar ──────────────────────────────────────── */}
+      <section style={{ background: "#F8FAFC" }} className="py-10">
+        <div className="section-container">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {STATS.map((stat) => (
+              <div key={stat.label} className="card-gov p-5 text-center">
+                <div className="text-4xl mb-2">{stat.icon}</div>
+                <p className="text-3xl font-bold" style={{ fontFamily: "Rajdhani", color: stat.color }}>{stat.value}</p>
+                <p className="text-xs text-slate-500 font-medium mt-1">{stat.label}</p>
+              </div>
+            ))}
           </div>
-          <span className="font-semibold text-slate-400">CivicPortal</span>
         </div>
-        <p>© {new Date().getFullYear()} CivicPortal · Empowering citizens, improving cities</p>
-      </footer>
+      </section>
+
+      {/* ─── Features ───────────────────────────────────────── */}
+      <section className="section-padding bg-white">
+        <div className="section-container">
+          <div className="text-center mb-12">
+            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: "#FF9933" }}>Platform Features</p>
+            <h2 className="section-title">Everything you need to make change</h2>
+            <p className="section-subtitle max-w-xl mx-auto">From reporting to resolution, we make civic engagement simple, transparent, and impactful for every Indian citizen.</p>
+            <div className="tricolor-strip w-24 mx-auto mt-5 rounded-full" />
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FEATURES.map((feat) => {
+              const FeatIcon = feat.icon;
+              return (
+                <div key={feat.title} className="card-gov p-6 group">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-transform group-hover:scale-110"
+                    style={{ background: `${feat.color}12`, border: `1.5px solid ${feat.color}25` }}>
+                    <FeatIcon size={22} style={{ color: feat.color }} />
+                  </div>
+                  <h3 className="font-semibold text-slate-800 mb-2" style={{ fontFamily: "Rajdhani", fontSize: "1.05rem", letterSpacing: "0.02em" }}>
+                    {feat.title}
+                  </h3>
+                  <p className="text-slate-500 text-sm leading-relaxed">{feat.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Categories ─────────────────────────────────────── */}
+      <section className="section-padding" style={{ background: "#F8FAFC" }}>
+        <div className="section-container">
+          <div className="text-center mb-10">
+            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: "#0B3D91" }}>Issue Categories</p>
+            <h2 className="section-title">We cover every civic problem</h2>
+            <div className="tricolor-strip w-24 mx-auto mt-5 rounded-full" />
+          </div>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
+            {CATEGORIES.map((cat) => (
+              <Link
+                key={cat.label}
+                to={`/issues?category=${cat.label.toLowerCase().replace(/ /g, "_")}`}
+                className="flex flex-col items-center gap-2.5 p-4 rounded-xl border border-slate-200 bg-white text-center hover:shadow-md hover:-translate-y-1 transition-all"
+                style={{ borderBottom: `2.5px solid ${cat.color}` }}
+              >
+                <span className="text-4xl" role="img" aria-label={cat.label}>{cat.emoji}</span>
+                <span className="text-xs font-semibold text-slate-700">{cat.label}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── How It Works ───────────────────────────────────── */}
+      <section className="section-padding bg-white">
+        <div className="section-container">
+          <div className="text-center mb-12">
+            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: "#138808" }}>How It Works</p>
+            <h2 className="section-title">Three simple steps</h2>
+            <div className="tricolor-strip w-24 mx-auto mt-5 rounded-full" />
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {STEPS.map((step) => {
+              const StepIcon = step.icon;
+              return (
+                <div key={step.num} className="card-gov p-8 relative overflow-hidden text-center">
+                  <div
+                    className="absolute top-4 right-5 text-6xl font-black select-none pointer-events-none"
+                    style={{ color: "#0B3D91", opacity: 0.04, fontFamily: "Rajdhani" }}
+                  >
+                    {step.num}
+                  </div>
+                  <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-5"
+                    style={{ background: "#E8F0FD", border: "1.5px solid #0B3D9125" }}>
+                    <StepIcon size={26} style={{ color: "#0B3D91" }} />
+                  </div>
+                  <div className="text-xs font-bold text-orange-500 mb-2 uppercase tracking-widest">{step.num}</div>
+                  <h3 className="font-bold text-slate-800 text-lg mb-2" style={{ fontFamily: "Rajdhani", letterSpacing: "0.02em" }}>
+                    {step.title}
+                  </h3>
+                  <p className="text-slate-500 text-sm leading-relaxed">{step.desc}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Citizens Image + Text ────────────────────────── */}
+      <section className="section-padding" style={{ background: "#F8FAFC" }}>
+        <div className="section-container">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div>
+              <img
+                src={citizensImage}
+                alt="Citizens using digital civic services"
+                className="w-full rounded-2xl shadow-lg border border-slate-200 object-cover"
+                style={{ maxHeight: "380px" }}
+              />
+            </div>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: "#FF9933" }}>Citizen Empowerment</p>
+              <h2 className="section-title mb-4">Built for Every Indian Citizen</h2>
+              <p className="text-slate-500 leading-relaxed mb-6">
+                A professional grievance platform ensuring every complaint is recorded, tracked, and resolved with full government accountability and transparency.
+              </p>
+              <ul className="space-y-3 mb-8">
+                {[
+                  "Transparent updates and live status timelines",
+                  "Report from any device — mobile, tablet or desktop",
+                  "Fast collaboration between citizens and administration",
+                  "Secure, 100% government-certified platform",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-slate-700 text-sm">
+                    <CheckCircle size={17} className="shrink-0 mt-0.5" style={{ color: "#138808" }} />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <Link to="/register" className="btn-gov-primary">
+                Register Now <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Testimonials ─────────────────────────────────── */}
+      <section className="section-padding bg-white">
+        <div className="section-container">
+          <div className="text-center mb-12">
+            <p className="text-xs font-bold uppercase tracking-widest mb-2" style={{ color: "#0B3D91" }}>Citizen Voice</p>
+            <h2 className="section-title">Trusted by thousands of citizens</h2>
+            <div className="tricolor-strip w-24 mx-auto mt-5 rounded-full" />
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {TESTIMONIALS.map(({ name, ward, msg, rating }) => (
+              <div key={name} className="card-gov p-6 flex flex-col gap-3">
+                <div className="flex gap-0.5">
+                  {Array.from({ length: rating }).map((_, i) => (
+                    <Star key={i} size={14} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <p className="text-slate-600 text-sm leading-relaxed italic flex-1">"{msg}"</p>
+                <div className="pt-3 border-t border-slate-100">
+                  <p className="font-semibold text-slate-800 text-sm">{name}</p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <MapPin size={11} className="text-slate-400" />
+                    <p className="text-slate-400 text-xs">{ward}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── CTA Banner ─────────────────────────────────────── */}
+      <section className="section-padding hero-gov">
+        <div className="section-container text-center">
+          <div className="relative z-10">
+            <h2
+              style={{ fontFamily: "Rajdhani, sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem,4vw,3rem)", color: "white", letterSpacing: "0.01em" }}
+            >
+              Ready to make your city better?
+            </h2>
+            <p className="text-blue-100/75 mt-3 mb-8 max-w-xl mx-auto text-lg">
+              Join thousands of active citizens. Registration is free, instant, and takes less than a minute.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <Link to="/register" className="btn-gov-white px-8 py-3.5">
+                <FileText size={17} /> Get Started Free
+              </Link>
+              <Link to="/issues"
+                className="inline-flex items-center gap-2 px-8 py-3.5 rounded-lg font-semibold text-white hover:text-white transition-all"
+                style={{ background: "rgba(255,255,255,0.12)", border: "1.5px solid rgba(255,255,255,0.3)" }}
+              >
+                Browse Issues <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            {/* Contact strip */}
+            <div className="mt-10 flex items-center justify-center gap-2 text-sm text-blue-200/70">
+              <Phone size={14} />
+              <span>Need help? Call our toll-free helpline:</span>
+              <strong className="text-white">1800-CIVIC-GOV</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Last updated strip */}
+      <div style={{ background: "#072C6E" }} className="py-2 px-4 text-center text-xs text-blue-300/60">
+        🇮🇳 Supporting Citizen Empowerment &amp; Transparent Governance · Last updated: {new Date().toLocaleDateString("en-IN")}
+      </div>
     </div>
   );
 }

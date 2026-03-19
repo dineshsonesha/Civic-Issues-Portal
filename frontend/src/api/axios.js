@@ -1,27 +1,45 @@
 import axios from "axios";
 
 const api = axios.create({
-  // In production VITE_API_URL = "https://your-render-app.onrender.com/api"
-  // In development, Vite proxy handles /api → localhost:5000
   baseURL: import.meta.env.VITE_API_URL || "/api",
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // Prefer admin token when present, else citizen token
+  const adminToken = localStorage.getItem("admin_token");
+  const userToken = localStorage.getItem("user_token");
+  if (adminToken) {
+    config.headers.Authorization = `Bearer ${adminToken}`;
+  } else if (userToken) {
+    config.headers.Authorization = `Bearer ${userToken}`;
+  }
   return config;
 });
 
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      window.location.href = "/login";
+    const status = err.response?.status;
+    const url = err.config?.url || "";
+
+    // Handle invalid auth bootstrap tokens only; do not force global redirect
+    if (status === 401) {
+      const isAuthMe = url.includes("/auth/me");
+      if (isAuthMe) {
+        localStorage.removeItem("admin_token");
+        localStorage.removeItem("user_token");
+      }
     }
+
+    // Handle 422 on /auth/me (invalid token)
+    if (status === 422 && url.includes("/auth/me")) {
+      localStorage.removeItem("admin_token");
+      localStorage.removeItem("user_token");
+    }
+
     return Promise.reject(err);
   }
 );
 
 export default api;
+

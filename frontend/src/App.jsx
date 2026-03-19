@@ -1,93 +1,171 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider, useAuth } from "./context/AuthContext";
-import { AppLayout } from "./components/layout/AppLayout";
+import UserLayout from "./components/layout/UserLayout";
+import AdminLayout from "./components/layout/AdminLayout";
 import LoginPage from "./pages/LoginPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
 import RegisterPage from "./pages/RegisterPage";
-import LandingPage from "./pages/LandingPage";
-import CitizenDashboard from "./pages/CitizenDashboard";
+import HomePage from "./pages/HomePage";
+import ExploreIssuesPage from "./pages/ExploreIssuesPage";
+import MapViewPage from "./pages/MapViewPage";
 import ReportIssuePage from "./pages/ReportIssuePage";
-import FeedbackPage from "./pages/FeedbackPage";
-import PublicIssuesPage from "./pages/PublicIssuesPage";
-import AdminDashboard from "./pages/AdminDashboard";
-import DeletedIssuesPage from "./pages/DeletedIssuesPage";
-import AdminFeedbackPage from "./pages/AdminFeedbackPage";
+import MyIssuesPage from "./pages/MyIssuesPage";
+import NotificationsPage from "./pages/NotificationsPage";
+import IssueDetailPage from "./pages/IssueDetailPage";
+import AboutPage from "./pages/AboutPage";
+import ContactPage from "./pages/ContactPage";
+import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AllIssuesPage from "./pages/admin/AllIssuesPage";
+import AssignIssuesPage from "./pages/admin/AssignIssuesPage";
+import UsersManagementPage from "./pages/admin/UsersManagementPage";
+import ReportsInsightsPage from "./pages/admin/ReportsInsightsPage";
+import ComplaintEscalationPage from "./pages/admin/ComplaintEscalationPage";
 
 function ProtectedRoute({ children, adminOnly = false }) {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && user.role !== "admin") return <Navigate to="/dashboard" replace />;
+  const { user, loading, isAdminMode } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center" style={{background:"#F8FAFC"}}><div className="text-center"><div className="w-8 h-8 border-2 border-blue-900/25 border-t-blue-900 rounded-full animate-spin mx-auto mb-3" /><p className="text-sm text-slate-500">Loading…</p></div></div>;
+  if (!user) return <Navigate to={adminOnly ? "/admin/login" : "/login"} replace />;
+  if (adminOnly && !isAdminMode) return <Navigate to="/" replace />;
   return children;
 }
 
 function PublicRoute({ children }) {
-  const { user } = useAuth();
-  if (user) return <Navigate to={user.role === "admin" ? "/admin" : "/dashboard"} replace />;
+  const { user, loading, isAdminMode } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center" style={{background:"#F8FAFC"}}><div className="text-center"><div className="w-8 h-8 border-2 border-blue-900/25 border-t-blue-900 rounded-full animate-spin mx-auto mb-3" /><p className="text-sm text-slate-500">Loading…</p></div></div>;
+  if (user) return <Navigate to={isAdminMode ? "/admin" : "/"} replace />;
+  return children;
+}
+
+function AdminLoginRoute({ children }) {
+  const { user, loading, isAdminMode } = useAuth();
+  if (loading) return <div className="min-h-screen flex items-center justify-center" style={{background:"#F8FAFC"}}><div className="text-center"><div className="w-8 h-8 border-2 border-blue-900/25 border-t-blue-900 rounded-full animate-spin mx-auto mb-3" /><p className="text-sm text-slate-500">Loading…</p></div></div>;
+  if (user && isAdminMode) return <Navigate to="/admin" replace />;
   return children;
 }
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
-      <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route
-        path="/dashboard"
+        path="/"
         element={
-          <ProtectedRoute>
-            <AppLayout><CitizenDashboard /></AppLayout>
-          </ProtectedRoute>
+          <UserLayout>
+            <HomePage />
+          </UserLayout>
         }
       />
+      <Route
+        path="/issues"
+        element={
+          <UserLayout>
+            <ExploreIssuesPage />
+          </UserLayout>
+        }
+      />
+      <Route
+        path="/map"
+        element={
+          <UserLayout>
+            <MapViewPage />
+          </UserLayout>
+        }
+      />
+      <Route
+        path="/about"
+        element={
+          <UserLayout>
+            <AboutPage />
+          </UserLayout>
+        }
+      />
+      <Route
+        path="/contact"
+        element={
+          <UserLayout>
+            <ContactPage />
+          </UserLayout>
+        }
+      />
+      <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
+      <Route path="/admin/login" element={<AdminLoginRoute><AdminLoginPage /></AdminLoginRoute>} />
+      <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
       <Route
         path="/report"
         element={
           <ProtectedRoute>
-            <AppLayout><ReportIssuePage /></AppLayout>
+            <UserLayout><ReportIssuePage /></UserLayout>
           </ProtectedRoute>
         }
       />
       <Route
-        path="/feedback"
+        path="/my-issues"
         element={
           <ProtectedRoute>
-            <AppLayout><FeedbackPage /></AppLayout>
+            <UserLayout><MyIssuesPage /></UserLayout>
           </ProtectedRoute>
         }
       />
       <Route
-        path="/public-issues"
+        path="/notifications"
         element={
-          <ProtectedRoute>
-            <AppLayout><PublicIssuesPage /></AppLayout>
-          </ProtectedRoute>
+          <UserLayout><NotificationsPage /></UserLayout>
+        }
+      />
+      <Route
+        path="/issue/:id"
+        element={
+          <UserLayout><IssueDetailPage /></UserLayout>
         }
       />
       <Route
         path="/admin"
         element={
           <ProtectedRoute adminOnly>
-            <AppLayout><AdminDashboard /></AppLayout>
+            <AdminLayout><AdminDashboardPage /></AdminLayout>
           </ProtectedRoute>
         }
       />
       <Route
-        path="/deleted"
+        path="/admin/issues"
         element={
           <ProtectedRoute adminOnly>
-            <AppLayout><DeletedIssuesPage /></AppLayout>
+            <AdminLayout><AllIssuesPage /></AdminLayout>
           </ProtectedRoute>
         }
       />
       <Route
-        path="/admin-feedback"
+        path="/admin/assign"
         element={
           <ProtectedRoute adminOnly>
-            <AppLayout><AdminFeedbackPage /></AppLayout>
+            <AdminLayout><AssignIssuesPage /></AdminLayout>
           </ProtectedRoute>
         }
       />
-      <Route path="/" element={<LandingPage />} />
+      <Route
+        path="/admin/users"
+        element={
+          <ProtectedRoute adminOnly>
+            <AdminLayout><UsersManagementPage /></AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/reports"
+        element={
+          <ProtectedRoute adminOnly>
+            <AdminLayout><ReportsInsightsPage /></AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/escalation"
+        element={
+          <ProtectedRoute adminOnly>
+            <AdminLayout><ComplaintEscalationPage /></AdminLayout>
+          </ProtectedRoute>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
@@ -102,10 +180,15 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: "#1e293b",
-              color: "#f1f5f9",
-              border: "1px solid #334155",
+              background: "#ffffff",
+              color: "#0f172a",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 4px 12px rgba(11,61,145,0.1)",
+              fontFamily: "Inter, sans-serif",
+              fontSize: "0.875rem",
             },
+            success: { iconTheme: { primary: "#138808", secondary: "#fff" } },
+            error: { iconTheme: { primary: "#dc2626", secondary: "#fff" } },
           }}
         />
       </BrowserRouter>

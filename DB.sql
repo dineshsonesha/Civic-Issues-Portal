@@ -24,10 +24,27 @@ CREATE TABLE IF NOT EXISTS issues (
     priority ENUM('low', 'normal', 'high', 'emergency') DEFAULT 'normal',
     sla_hours INT DEFAULT 48,
     user_id INT NOT NULL,
+    
+    -- New production-level attributes
+    subcategory VARCHAR(100),
+    frequency ENUM('first_time', 'recurring', 'chronic') DEFAULT 'first_time',
+    contact_name VARCHAR(100),
+    contact_phone VARCHAR(20),
+    contact_email VARCHAR(150),
+    consent_followup BOOLEAN DEFAULT TRUE,
+    
     deleted_at TIMESTAMP NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    
+    -- Indexes for performance
+    INDEX idx_category_status (category, status),
+    INDEX idx_severity (severity),
+    INDEX idx_user_id (user_id),
+    INDEX idx_created_at (created_at),
+    INDEX idx_location (latitude, longitude),
+    INDEX idx_frequency (frequency)
 );
 
 CREATE TABLE IF NOT EXISTS issue_timeline (

@@ -2,9 +2,9 @@ import { cn } from "../../lib/utils";
 import { forwardRef } from "react";
 
 const inputBase = [
-  "w-full px-4 py-2.5 rounded-xl text-slate-100 placeholder-slate-500",
-  "bg-white/5 border border-white/10",
-  "focus:outline-none focus:border-cyan-400/50 focus:bg-white/8 focus:shadow-[0_0_0_3px_rgba(34,211,238,0.08)]",
+  "w-full px-4 py-2.5 rounded-xl text-slate-900 placeholder-slate-400",
+  "bg-white border border-slate-300",
+  "focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100",
   "transition-all duration-200",
 ].join(" ");
 
@@ -12,7 +12,7 @@ export const Input = forwardRef(function Input({ label, error, className, ...pro
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label className="text-sm font-medium text-slate-400">{label}</label>
+        <label className="text-sm font-medium text-slate-700">{label}</label>
       )}
       <input
         ref={ref}
@@ -28,7 +28,7 @@ export const Textarea = forwardRef(function Textarea({ label, error, className, 
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label className="text-sm font-medium text-slate-400">{label}</label>
+        <label className="text-sm font-medium text-slate-700">{label}</label>
       )}
       <textarea
         ref={ref}
@@ -45,11 +45,11 @@ export const Select = forwardRef(function Select({ label, error, children, class
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label className="text-sm font-medium text-slate-400">{label}</label>
+        <label className="text-sm font-medium text-slate-700">{label}</label>
       )}
       <select
         ref={ref}
-        className={cn(inputBase, "bg-[#0a1628] cursor-pointer", error && "border-red-500/50", className)}
+        className={cn(inputBase, "cursor-pointer", error && "border-red-500", className)}
         {...props}
       >
         {children}

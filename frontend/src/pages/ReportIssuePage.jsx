@@ -1,309 +1,381 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button } from "../components/ui/Button";
-import { Input, Textarea, Select } from "../components/ui/Input";
-import { MapPicker } from "../components/map/MapPicker";
-import { reverseGeocode } from "../utils/geocoding";
-import { AlertTriangle, Upload, MapPin, Navigation, CheckCircle2, Zap } from "lucide-react";
+import { ChevronRight, ChevronLeft, CheckCircle, AlertCircle, MapPin, Upload, FileText, Phone, User, Send } from "lucide-react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
+import { Input, Textarea } from "../components/forms/FormField";
+import { SeveritySelector } from "../components/forms/SeveritySelector";
+import { CategorySelector } from "../components/forms/CategorySelector";
+import { LocationPicker } from "../components/forms/LocationPicker";
+import { ImageUpload } from "../components/forms/ImageUpload";
 
-const CATEGORIES = [
-  { value: "pothole", label: "Pothole" },
-  { value: "garbage", label: "Garbage Overflow" },
-  { value: "water_leakage", label: "Water Leakage" },
-  { value: "streetlight", label: "Broken Streetlight" },
-  { value: "road_damage", label: "Road Damage" },
-  { value: "drainage", label: "Drainage Issue" },
-  { value: "other", label: "Other" },
+const STEPS = [
+  { num: 1, label: "Issue Details", icon: FileText },
+  { num: 2, label: "Location",      icon: MapPin },
+  { num: 3, label: "Contact Info",  icon: Phone },
+  { num: 4, label: "Review",        icon: CheckCircle },
 ];
 
-const SEVERITIES = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Medium" },
-  { value: "high", label: "High" },
-  { value: "critical", label: "Critical" },
-];
+function StepHeader({ step }) {
+  return (
+    <div className="flex items-center justify-between mb-10 overflow-x-auto pb-2">
+      {STEPS.map((s, idx) => {
+        const isDone   = step > s.num;
+        const isActive = step === s.num;
+        const StepIcon = s.icon;
+
+        return (
+          <div key={s.num} className="flex items-center flex-1">
+            <div className="flex flex-col items-center flex-1">
+              <div
+                className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all ${
+                  isDone   ? "bg-green-600 border-green-600" :
+                  isActive ? "border-blue-900 bg-blue-900" :
+                             "border-slate-200 bg-white"
+                }`}
+                style={{ color: (isDone || isActive) ? "white" : "#94a3b8", boxShadow: isActive ? "0 0 0 4px rgba(11,61,145,0.15)" : "none" }}
+              >
+                {isDone ? <CheckCircle size={17} /> : <StepIcon size={16} style={{ color: isActive ? "white" : "#94a3b8" }} />}
+              </div>
+              <span
+                className="text-xs font-semibold mt-2 text-center whitespace-nowrap"
+                style={{ color: isDone ? "#138808" : isActive ? "#0B3D91" : "#94a3b8" }}
+              >
+                {s.label}
+              </span>
+            </div>
+            {idx < STEPS.length - 1 && (
+              <div
+                className="h-0.5 flex-1 mx-2 mb-5 transition-all"
+                style={{ background: step > s.num ? "#138808" : "#e2e8f0" }}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function ReportIssuePage() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: "pothole",
-    severity: "medium",
-    latitude: "",
-    longitude: "",
-    address: "",
-  });
-  const [image, setImage] = useState(null);
-  const [imagePreview, setImagePreview] = useState(null);
+  const [step, setStep]     = useState(1);
   const [loading, setLoading] = useState(false);
+  const [image, setImage]   = useState(null);
+  const [errors, setErrors] = useState({});
 
-  const handleLocationSelect = async (lat, lng) => {
-    setForm((f) => ({ ...f, latitude: lat, longitude: lng }));
-    toast.loading("Fetching address details...", { id: "geo-addr" });
-    const addr = await reverseGeocode(lat, lng);
-    setForm((f) => ({ ...f, address: addr || "" }));
-    toast.dismiss("geo-addr");
-  };
+  const [form, setForm] = useState({
+    title: "", description: "", category: "", subcategory: "",
+    severity: "medium", frequency: "first_time",
+    latitude: "", longitude: "", address: "",
+    contact_name: "", contact_phone: "", contact_email: "",
+    consent_followup: true,
+  });
 
-  const handleGeolocate = async () => {
-    if (!navigator.geolocation) {
-      toast.error("Geolocation is not supported by your browser");
-      return;
+  const validateStep = (stepNum) => {
+    const e = {};
+    if (stepNum === 1) {
+      if (!form.title.trim())              e.title       = "Title is required";
+      if (form.title.length > 200)         e.title       = "Max 200 characters";
+      if (!form.description.trim() || form.description.length < 10) e.description = "Description must be at least 10 characters";
+      if (!form.category)                  e.category    = "Category is required";
+      if (!form.severity)                  e.severity    = "Severity is required";
     }
-    toast.loading("Detecting your location...", { id: "geo" });
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        setForm((f) => ({
-          ...f,
-          latitude: lat,
-          longitude: lng,
-        }));
-        toast.dismiss("geo");
-        toast.loading("Fetching address details...", { id: "geo-addr" });
-        const addr = await reverseGeocode(lat, lng);
-        setForm((f) => ({ ...f, address: addr || "" }));
-        toast.dismiss("geo-addr");
-        toast.success("Location detected! Address fetched. Marker placed on map.", { id: "geo" });
-      },
-      (err) => {
-        const messages = {
-          1: "Location permission denied. Please allow location access in your browser settings, or click on the map to pick a location manually.",
-          2: "Location unavailable. Please click on the map to pick a location manually.",
-          3: "Location request timed out. Please click on the map to pick a location manually.",
-        };
-        toast.error(messages[err.code] || "Failed to get location. Click the map to select manually.", { id: "geo", duration: 5000 });
-      },
-      { timeout: 10000, enableHighAccuracy: true }
-    );
-  };
-
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setImage(file);
-      setImagePreview(URL.createObjectURL(file));
+    if (stepNum === 2) {
+      if (!form.latitude || !form.longitude) e.location = "Location is required — pin on map";
     }
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
-  const handleSubmit = async (e) => {
+  const handleNext = () => { if (validateStep(step) && step < 4) setStep(step + 1); };
+  const handlePrev = () => { if (step > 1) setStep(step - 1); };
+
+  const onSubmit = async (e) => {
     e.preventDefault();
-    if (!form.latitude || !form.longitude) {
-      toast.error("Please select issue location on the map");
-      return;
-    }
-
+    if (!form.latitude || !form.longitude) { toast.error("Please select issue location"); return; }
     setLoading(true);
-    const fd = new FormData();
-    Object.entries(form).forEach(([k, v]) => fd.append(k, v));
-    if (image) fd.append("image", image);
-
     try {
-      await api.post("/issues", fd);
+      const data = new FormData();
+      Object.entries({
+        title: form.title, description: form.description, category: form.category,
+        severity: form.severity, latitude: form.latitude, longitude: form.longitude,
+        address: form.address, subcategory: form.subcategory, frequency: form.frequency,
+        contact_name: form.contact_name, contact_phone: form.contact_phone,
+        contact_email: form.contact_email, consent_followup: form.consent_followup,
+      }).forEach(([k, v]) => v !== undefined && v !== "" && data.append(k, v));
+      if (image) data.append("image", image);
+      const res = await api.post("/issues", data);
       toast.success("Issue reported successfully!");
-      navigate("/dashboard");
+      navigate(`/issue/${res.data.id}`);
     } catch (err) {
-      if (err.response?.data?.error === "duplicate") {
-        toast.error(err.response.data.message);
-      } else {
-        toast.error(err.response?.data?.error || "Failed to report issue");
-      }
+      toast.error(err.response?.data?.message || "Failed to report issue");
     } finally {
       setLoading(false);
     }
   };
 
+  const set = (key, val) => setForm((s) => ({ ...s, [key]: val }));
+  const clearErr = (key) => setErrors((e) => ({ ...e, [key]: "" }));
+
   return (
-    <div className="animated-bg min-h-screen relative overflow-x-hidden">
-      {/* Decorative orbs */}
-      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-        <div style={{position:"absolute",top:"10%",left:"5%",width:380,height:380,borderRadius:"50%",background:"radial-gradient(circle,rgba(34,211,238,0.07) 0%,transparent 70%)"}} />
-        <div style={{position:"absolute",bottom:"15%",right:"5%",width:300,height:300,borderRadius:"50%",background:"radial-gradient(circle,rgba(168,85,247,0.07) 0%,transparent 70%)"}} />
+    <div className="max-w-3xl mx-auto">
+      {/* Page Title */}
+      <div className="mb-7">
+        <div className="flex items-center gap-2.5 mb-1">
+          <div className="w-8 h-8 rounded-lg bg-blue-900 flex items-center justify-center">
+            <AlertCircle size={16} className="text-white" />
+          </div>
+          <h1 style={{ fontFamily: "Rajdhani", fontWeight: 700, fontSize: "1.6rem", color: "#0B3D91", letterSpacing: "0.04em", textTransform: "uppercase" }}>
+            Report a Civic Issue
+          </h1>
+        </div>
+        <p className="text-sm text-slate-500 ml-10.5">
+          Provide accurate details so the authorities can verify and resolve your complaint faster.
+        </p>
+        <div className="tricolor-strip w-24 mt-3 rounded-full" />
       </div>
 
-      <div className="relative z-10 max-w-3xl mx-auto px-4 py-10">
-        {/* Page header */}
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold mb-4"
-            style={{background:"rgba(34,211,238,0.1)",border:"1px solid rgba(34,211,238,0.25)",color:"#22d3ee"}}>
-            <Zap size={11} /> Civic Report Portal
-          </div>
-          <h1 className="text-3xl font-bold gradient-text mb-2">Report a Civic Issue</h1>
-          <p className="text-slate-400 text-sm">Help improve your city — every report counts. The municipal authority reviews all submissions.</p>
-        </div>
+      <div className="card-gov-elevated p-6 md:p-8">
+        <StepHeader step={step} />
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-          {/* Issue Details */}
-          <div className="glass-strong rounded-2xl p-6 flex flex-col gap-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200 border-b border-white/5 pb-3">
-              <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)"}}>1</span>
-              Issue Details
+        {/* ── Step 1: Issue Details ── */}
+        {step === 1 && (
+          <div className="animate-fade-in-up space-y-6">
+            <div className="flex items-center gap-2 mb-4">
+              <FileText size={18} style={{ color: "#0B3D91" }} />
+              <h2 className="font-semibold text-slate-800" style={{ fontFamily: "Rajdhani", fontSize: "1.15rem" }}>Describe the Issue</h2>
             </div>
-            <Input
-              label="Issue Title"
-              placeholder="e.g. Large pothole on Main Street"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-            />
-            <Textarea
-              label="Description"
-              placeholder="Describe the issue in detail — location clues, how long it's been there, impact on residents…"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              required
-            />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">Category</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full rounded-xl text-sm text-slate-100 px-3 py-2.5 outline-none transition-all"
-                  style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)"}}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value} style={{background:"#0f172a"}}>{c.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1.5">Severity</label>
-                <select
-                  value={form.severity}
-                  onChange={(e) => setForm({ ...form, severity: e.target.value })}
-                  className="w-full rounded-xl text-sm text-slate-100 px-3 py-2.5 outline-none transition-all"
-                  style={{background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)"}}
-                >
-                  {SEVERITIES.map((s) => (
-                    <option key={s.value} value={s.value} style={{background:"#0f172a"}}>{s.label}</option>
-                  ))}
-                </select>
+
+            <div>
+              <label className="gov-label">Issue Title <span className="required">*</span></label>
+              <input
+                className="gov-input"
+                placeholder="E.g., Large pothole on Main Street near signal"
+                value={form.title}
+                onChange={(e) => { set("title", e.target.value); clearErr("title"); }}
+              />
+              <div className="flex items-center justify-between mt-1">
+                {errors.title && <p className="gov-error">{errors.title}</p>}
+                <p className="text-xs text-slate-400 ml-auto">{form.title.length}/200</p>
               </div>
             </div>
-            {/* Severity visual pills */}
-            <div className="flex gap-2 flex-wrap -mt-1">
-              {SEVERITIES.map((s) => {
-                const active = form.severity === s.value;
-                const colors = {low:"#10b981",medium:"#f59e0b",high:"#f97316",critical:"#ef4444"};
-                return (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => setForm({...form, severity: s.value})}
-                    className="px-3 py-1 rounded-full text-xs font-semibold transition-all"
+
+            <div>
+              <label className="gov-label">Detailed Description <span className="required">*</span></label>
+              <textarea
+                className="gov-input resize-none"
+                rows={4}
+                placeholder="Describe the issue in full detail. Include any impact, duration, and additional context…"
+                value={form.description}
+                onChange={(e) => { set("description", e.target.value); clearErr("description"); }}
+              />
+              <div className="flex items-center justify-between mt-1">
+                {errors.description && <p className="gov-error">{errors.description}</p>}
+                <p className="text-xs text-slate-400 ml-auto">{form.description.length}/2000</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-6">
+              <CategorySelector
+                value={form.category} subcategory={form.subcategory}
+                onChange={(val) => { set("category", val.category); set("subcategory", val.subcategory); clearErr("category"); }}
+                error={errors.category}
+              />
+              <div className="h-px bg-slate-100" />
+              <SeveritySelector
+                value={form.severity}
+                onChange={(val) => { set("severity", val); clearErr("severity"); }}
+                error={errors.severity}
+              />
+            </div>
+
+            {/* Frequency */}
+            <div>
+              <label className="gov-label">How often does this occur?</label>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-1">
+                {[
+                  { value: "first_time", label: "First Time",     desc: "New issue" },
+                  { value: "recurring",  label: "Recurring",      desc: "Happens intermittently" },
+                  { value: "chronic",    label: "Chronic/Ongoing", desc: "Persistent problem" },
+                ].map((opt) => (
+                  <button key={opt.value} type="button"
+                    onClick={() => set("frequency", opt.value)}
+                    className="p-3 rounded-lg border-2 text-left transition-all"
                     style={{
-                      background: active ? `${colors[s.value]}22` : "rgba(255,255,255,0.04)",
-                      border: `1px solid ${active ? colors[s.value] : "rgba(255,255,255,0.08)"}`,
-                      color: active ? colors[s.value] : "#64748b",
+                      borderColor: form.frequency === opt.value ? "#0B3D91" : "#e2e8f0",
+                      background:  form.frequency === opt.value ? "#E8F0FD" : "white",
                     }}
-                  >{s.label}</button>
-                );
-              })}
+                  >
+                    <p className="font-semibold text-sm text-slate-800">{opt.label}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Image Upload */}
+            <ImageUpload image={image} onImageChange={setImage} error={errors.image} />
+          </div>
+        )}
+
+        {/* ── Step 2: Location ── */}
+        {step === 2 && (
+          <div className="animate-fade-in-up">
+            <div className="flex items-center gap-2 mb-5">
+              <MapPin size={18} style={{ color: "#0B3D91" }} />
+              <h2 className="font-semibold text-slate-800" style={{ fontFamily: "Rajdhani", fontSize: "1.15rem" }}>Pinpoint the Location</h2>
+            </div>
+            {errors.location && (
+              <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4">
+                <AlertCircle size={14} /> {errors.location}
+              </div>
+            )}
+            <LocationPicker
+              latitude={form.latitude} longitude={form.longitude} address={form.address}
+              onLocationSelect={(lat, lng) => { set("latitude", lat); set("longitude", lng); clearErr("location"); }}
+              error={errors.location}
+            />
+          </div>
+        )}
+
+        {/* ── Step 3: Contact Info ── */}
+        {step === 3 && (
+          <div className="animate-fade-in-up space-y-5">
+            <div className="flex items-center gap-2 mb-1">
+              <Phone size={18} style={{ color: "#0B3D91" }} />
+              <h2 className="font-semibold text-slate-800" style={{ fontFamily: "Rajdhani", fontSize: "1.15rem" }}>Contact Information</h2>
+              <span className="text-xs text-slate-400 font-normal">(Optional)</span>
+            </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800 mb-4">
+              Provide contact details so authorities can follow up or request additional information.
+            </div>
+
+            {[
+              { label: "Your Name",    key: "contact_name",  type: "text",  placeholder: "Full Name", icon: User },
+              { label: "Phone Number", key: "contact_phone", type: "tel",   placeholder: "+91 98765 43210", icon: Phone },
+              { label: "Email Address",key: "contact_email", type: "email", placeholder: "your.email@example.com", icon: FileText },
+            ].map(({ label, key, type, placeholder }) => (
+              <div key={key}>
+                <label className="gov-label">{label}</label>
+                <input
+                  type={type}
+                  className="gov-input"
+                  placeholder={placeholder}
+                  value={form[key]}
+                  onChange={(e) => set(key, e.target.value)}
+                />
+              </div>
+            ))}
+
+            <div className="rounded-lg bg-slate-50 border border-slate-200 p-4">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input type="checkbox" checked={form.consent_followup}
+                  onChange={(e) => set("consent_followup", e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-900 accent-blue-900" />
+                <div>
+                  <span className="text-sm font-semibold text-slate-800">Allow follow-up contact</span>
+                  <p className="text-xs text-slate-500 mt-0.5">Authorities may reach out for clarification or resolution updates.</p>
+                </div>
+              </label>
             </div>
           </div>
+        )}
 
-          {/* Photo Evidence */}
-          <div className="glass-strong rounded-2xl p-6 flex flex-col gap-4">
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-200 border-b border-white/5 pb-3">
-              <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)"}}>2</span>
-              Photo Evidence
-              <span className="text-slate-500 font-normal ml-1 text-xs">(optional but recommended)</span>
+        {/* ── Step 4: Review & Submit ── */}
+        {step === 4 && (
+          <div className="animate-fade-in-up">
+            <div className="flex items-center gap-2 mb-5">
+              <CheckCircle size={18} style={{ color: "#0B3D91" }} />
+              <h2 className="font-semibold text-slate-800" style={{ fontFamily: "Rajdhani", fontSize: "1.15rem" }}>Review & Submit</h2>
             </div>
-            <label
-              className="flex flex-col items-center justify-center rounded-xl cursor-pointer transition-all group"
-              style={{
-                border: imagePreview ? "2px solid rgba(34,211,238,0.4)" : "2px dashed rgba(34,211,238,0.25)",
-                background: imagePreview ? "transparent" : "rgba(34,211,238,0.03)",
-                minHeight: 140,
-                position: "relative",
-                overflow: "hidden",
-              }}
-            >
-              {imagePreview ? (
-                <div className="relative w-full">
-                  <img src={imagePreview} alt="Preview" className="w-full max-h-56 object-cover rounded-xl" />
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-xl"
-                    style={{background:"rgba(0,0,0,0.5)"}}>
-                    <p className="text-white text-sm font-medium">Click to change</p>
-                  </div>
+            <form onSubmit={onSubmit} className="space-y-5">
+
+              {/* Issue Summary */}
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-2.5 bg-blue-50 border-b border-blue-100">
+                  <p className="text-xs font-bold text-blue-900 uppercase tracking-wide">Issue Summary</p>
                 </div>
-              ) : (
-                <div className="flex flex-col items-center gap-2 py-6 px-4 text-center">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-1"
-                    style={{background:"rgba(34,211,238,0.1)",border:"1px solid rgba(34,211,238,0.2)"}}>
-                    <Upload size={22} className="text-cyan-400" />
+                <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                  <div><p className="text-slate-400 text-xs mb-0.5">Title</p><p className="font-semibold text-slate-800">{form.title}</p></div>
+                  <div><p className="text-slate-400 text-xs mb-0.5">Category</p><p className="font-semibold text-slate-800 capitalize">{form.category?.replace(/_/g, " ")}</p></div>
+                  <div><p className="text-slate-400 text-xs mb-0.5">Severity</p><p className="font-semibold text-slate-800 capitalize">{form.severity}</p></div>
+                  <div><p className="text-slate-400 text-xs mb-0.5">Frequency</p><p className="font-semibold text-slate-800 capitalize">{form.frequency?.replace(/_/g, " ")}</p></div>
+                  <div className="md:col-span-2"><p className="text-slate-400 text-xs mb-0.5">Description</p><p className="text-slate-700 whitespace-pre-wrap">{form.description}</p></div>
+                </div>
+              </div>
+
+              {/* Location */}
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-2.5 bg-green-50 border-b border-green-100">
+                  <p className="text-xs font-bold text-green-800 uppercase tracking-wide">📍 Location</p>
+                </div>
+                <div className="p-4 text-sm">
+                  {form.address && <p className="font-semibold text-slate-800 mb-1">{form.address}</p>}
+                  <p className="text-slate-500 font-mono text-xs">
+                    {parseFloat(form.latitude).toFixed(6)}, {parseFloat(form.longitude).toFixed(6)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Contact */}
+              {(form.contact_name || form.contact_phone || form.contact_email) && (
+                <div className="rounded-xl border border-slate-200 overflow-hidden">
+                  <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+                    <p className="text-xs font-bold text-slate-600 uppercase tracking-wide">Contact Info</p>
                   </div>
-                  <p className="text-slate-300 font-medium text-sm">Drop photo here or click to browse</p>
-                  <p className="text-slate-500 text-xs">PNG, JPG, WEBP · up to 10 MB</p>
+                  <div className="p-4 text-sm space-y-1">
+                    {form.contact_name  && <p><span className="text-slate-400">Name:</span> <span className="font-medium">{form.contact_name}</span></p>}
+                    {form.contact_phone && <p><span className="text-slate-400">Phone:</span> <span className="font-medium">{form.contact_phone}</span></p>}
+                    {form.contact_email && <p><span className="text-slate-400">Email:</span> <span className="font-medium">{form.contact_email}</span></p>}
+                  </div>
                 </div>
               )}
-              <input type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
-            </label>
-          </div>
 
-          {/* Location */}
-          <div className="glass-strong rounded-2xl p-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
-                <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                  style={{background:"linear-gradient(135deg,#22d3ee,#a855f7)"}}>3</span>
-                Issue Location
-              </div>
-              <button
-                type="button"
-                onClick={handleGeolocate}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
-                style={{background:"rgba(34,211,238,0.1)",border:"1px solid rgba(34,211,238,0.2)",color:"#22d3ee"}}
-              >
-                <Navigation size={13} /> Use My Location
-              </button>
-            </div>
-            {form.latitude && form.longitude && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs"
-                style={{background:"rgba(16,185,129,0.08)",border:"1px solid rgba(16,185,129,0.2)",color:"#10b981"}}>
-                <CheckCircle2 size={13} />
-                Location set: {parseFloat(form.latitude).toFixed(5)}, {parseFloat(form.longitude).toFixed(5)}
-              </div>
-            )}
-            <MapPicker lat={form.latitude} lng={form.longitude} address={form.address} onLocationSelect={handleLocationSelect} />
-            {!form.latitude && (
-              <p className="text-slate-500 text-xs flex items-center gap-1"><MapPin size={11} /> Click the map to pin the issue location</p>
-            )}
-          </div>
+              {/* Image */}
+              {image && (
+                <div className="rounded-xl border border-slate-200 p-4 text-sm flex items-center gap-3">
+                  <Upload size={16} className="text-slate-400" />
+                  <div>
+                    <p className="font-semibold text-slate-700">{image.name}</p>
+                    <p className="text-xs text-slate-400">{(image.size / 1024).toFixed(1)} KB</p>
+                  </div>
+                </div>
+              )}
 
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-4 rounded-2xl font-bold text-base text-white transition-all relative overflow-hidden"
-            style={{
-              background: loading ? "rgba(255,255,255,0.05)" : "linear-gradient(135deg,#22d3ee,#a855f7)",
-              boxShadow: loading ? "none" : "0 0 40px rgba(34,211,238,0.3)",
-              cursor: loading ? "not-allowed" : "pointer",
-            }}
-          >
-            {loading ? (
-              <span className="flex items-center justify-center gap-2 text-slate-400">
-                <svg className="animate-spin" width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.3"/>
-                  <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/>
-                </svg>
-                Submitting…
-              </span>
-            ) : (
-              <span className="flex items-center justify-center gap-2">
-                <AlertTriangle size={18} /> Submit Issue Report
-              </span>
-            )}
-          </button>
-        </form>
+              {/* Disclaimer */}
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
+                <strong>⚠️ Please note:</strong> False or misleading reports may result in action against your account. Ensure all information is accurate and truthful.
+              </div>
+
+              {/* Submit */}
+              <div className="flex justify-between gap-3 pt-4 border-t border-slate-100">
+                <button type="button" onClick={handlePrev} className="btn-gov-secondary" disabled={loading}>
+                  <ChevronLeft size={16} /> Previous
+                </button>
+                <button type="submit" disabled={loading} className="btn-gov-primary px-8">
+                  {loading ? (
+                    <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Submitting…</span>
+                  ) : (
+                    <span className="flex items-center gap-2"><Send size={15} /> Submit Report</span>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ── Navigation (steps 1-3) ── */}
+        {step < 4 && (
+          <div className="flex justify-between gap-3 pt-6 mt-6 border-t border-slate-100">
+            <button onClick={handlePrev} disabled={step === 1} className="btn-gov-secondary disabled:opacity-40">
+              <ChevronLeft size={16} /> Previous
+            </button>
+            <button onClick={handleNext} className="btn-gov-primary">
+              Next <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

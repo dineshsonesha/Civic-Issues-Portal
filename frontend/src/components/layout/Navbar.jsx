@@ -1,13 +1,17 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { MapPin, LayoutDashboard, LogOut, ShieldCheck, Menu, X, Plus, Activity } from "lucide-react";
-import { useState } from "react";
+import { LayoutDashboard, LogOut, ShieldCheck, Menu, X, Plus, Bell, User } from "lucide-react";
+import { useState, useRef } from "react";
 
 export function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const notifRef = useRef(null);
+  const userMenuRef = useRef(null);
 
   const handleLogout = () => {
     logout();
@@ -15,131 +19,207 @@ export function Navbar() {
   };
 
   const citizenLinks = [
-    { to: "/dashboard", label: "My Issues", icon: <LayoutDashboard size={15} /> },
-    { to: "/report", label: "Report Issue", icon: <Plus size={15} /> },
+    { to: "/", label: "Home"},
+    { to: "/issues", label: "Browse Issues"},
+    { to: "/report", label: "Report Issue", icon: <Plus size={18} /> },
+    { to: "/dashboard", label: "My Issues"},
   ];
 
   const adminLinks = [
-    { to: "/admin", label: "Dashboard", icon: <ShieldCheck size={15} /> },
+    { to: "/", label: "Home"},
+    { to: "/admin", label: "Dashboard"},
   ];
 
   const links = user?.role === "admin" ? adminLinks : citizenLinks;
 
+  // Close dropdowns on outside click
+  const handleClickOutside = (e, ref, setter) => {
+    if (ref.current && !ref.current.contains(e.target)) {
+      setter(false);
+    }
+  };
+
   return (
-    <nav
-      className="sticky top-0 z-40"
-      style={{
-        background: "rgba(5,11,20,0.85)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
-        borderBottom: "1px solid rgba(255,255,255,0.06)",
-      }}
-    >
-      <div className="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="relative">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #22d3ee, #a855f7)" }}>
-              <Activity size={16} className="text-white" />
-            </div>
-            <div className="absolute inset-0 rounded-xl blur-md opacity-0 group-hover:opacity-60 transition-opacity"
-              style={{ background: "linear-gradient(135deg, #22d3ee, #a855f7)" }} />
-          </div>
-          <span className="font-bold text-base gradient-text hidden sm:block">CivicPortal</span>
-        </Link>
-
-        {/* Desktop Nav */}
-        <div className="hidden md:flex items-center gap-1">
-          {links.map((l) => {
-            const active = location.pathname === l.to;
-            return (
-              <Link
-                key={l.to}
-                to={l.to}
-                className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  active
-                    ? "text-white"
-                    : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
-                }`}
-                style={active ? {
-                  background: "linear-gradient(135deg, rgba(34,211,238,0.15), rgba(168,85,247,0.15))",
-                  border: "1px solid rgba(34,211,238,0.2)",
-                } : {}}
-              >
-                {l.icon}
-                {l.label}
-              </Link>
-            );
-          })}
+    <>
+      {/* Professional Top Bar */}
+      <div className="bg-gradient-to-r from-blue-900 to-blue-800 text-white text-sm py-2 px-4">
+        <div className="section-container flex justify-between items-center">
+          <span>🇮🇳 Official Civic Grievance Portal | 24x7 Support: 1800-CIVIC-GOV</span>
+          <span>Last Updated: {new Date().toLocaleDateString()}</span>
         </div>
-
-        {/* User + Logout */}
-        <div className="hidden md:flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl"
-            style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}>
-            <div className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold"
-              style={{ background: "linear-gradient(135deg, #22d3ee, #a855f7)" }}>
-              {user?.name?.[0]?.toUpperCase()}
-            </div>
-            <span className="text-sm text-slate-300">{user?.name}</span>
-            {user?.role === "admin" && (
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
-                style={{ background: "rgba(168,85,247,0.2)", color: "#c084fc", border: "1px solid rgba(168,85,247,0.3)" }}>
-                ADMIN
-              </span>
-            )}
-          </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
-          >
-            <LogOut size={14} />
-            <span>Logout</span>
-          </button>
-        </div>
-
-        {/* Mobile toggle */}
-        <button
-          className="md:hidden text-slate-400 hover:text-slate-200 p-2 rounded-lg hover:bg-white/5 transition-colors"
-          onClick={() => setMobileOpen((v) => !v)}
-        >
-          {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
       </div>
 
-      {/* Mobile Menu */}
-      {mobileOpen && (
-        <div className="md:hidden px-4 py-3 flex flex-col gap-1"
-          style={{ borderTop: "1px solid rgba(255,255,255,0.06)", background: "rgba(5,11,20,0.95)" }}>
-          {links.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                location.pathname === l.to
-                  ? "text-white"
-                  : "text-slate-400 hover:text-slate-200 hover:bg-white/5"
-              }`}
-              style={location.pathname === l.to ? {
-                background: "linear-gradient(135deg, rgba(34,211,238,0.1), rgba(168,85,247,0.1))",
-                border: "1px solid rgba(34,211,238,0.15)",
-              } : {}}
+      {/* Main Navigation */}
+      <nav className="sticky top-0 z-40 bg-white border-b-2 border-neutral-100 shadow-sm">
+        <div className="section-container flex items-center justify-between h-20">
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center shadow-lg">
+              <ShieldCheck size={24} className="text-white" />
+            </div>
+            <div className="hidden sm:block">
+              <h2 className="text-xl font-bold text-gray-900">CIVIC PORTAL</h2>
+              <p className="text-xs text-gray-500">Citizen Grievance Management</p>
+            </div>
+          </Link>
+
+          {/* Desktop Nav Links */}
+          <div className="hidden lg:flex items-center gap-2">
+            {links.map((link) => {
+              const isActive = location.pathname === link.to;
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  className={`px-4 py-2 rounded-lg font-medium text-sm transition-all duration-200 flex items-center gap-2 ${
+                    isActive
+                      ? "bg-blue-50 text-blue-900 border-b-2 border-blue-600"
+                      : "text-gray-700 hover:text-blue-600 hover:bg-blue-50"
+                  }`}
+                >
+                  {link.icon}
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-4">
+            {/* Notifications */}
+            <div ref={notifRef} className="relative">
+              <button
+                onClick={() => setNotifOpen(!notifOpen)}
+                className="relative p-2 text-gray-600 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-all"
+              >
+                <Bell size={22} />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+              </button>
+              
+              {notifOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-xl border border-neutral-200 animate-slide-down"
+                  onMouseLeave={() => setNotifOpen(false)}
+                >
+                  <div className="p-4 border-b border-neutral-200 font-bold text-gray-900">Notifications</div>
+                  <div className="p-3 space-y-2 max-h-64 overflow-y-auto">
+                    <div className="p-3 bg-blue-50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors">
+                      <p className="text-sm font-medium text-gray-900">Issue Status Updated</p>
+                      <p className="text-xs text-gray-600">Your pothole report is now in progress</p>
+                      <p className="text-xs text-gray-400 mt-1">2 hours ago</p>
+                    </div>
+                    <div className="p-3 bg-green-50 rounded-lg cursor-pointer hover:bg-green-100 transition-colors">
+                      <p className="text-sm font-medium text-gray-900">Issue Resolved</p>
+                      <p className="text-xs text-gray-600">Water supply issue in your area has been fixed</p>
+                      <p className="text-xs text-gray-400 mt-1">1 day ago</p>
+                    </div>
+                  </div>
+                  <div className="p-3 border-t border-neutral-200 text-center">
+                    <Link to="/notifications" className="text-sm text-blue-600 hover:text-blue-900 font-medium">
+                      View All →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* User Menu */}
+            <div ref={userMenuRef} className="relative hidden md:block">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-neutral-100 transition-colors"
+              >
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-bold text-sm">
+                  {user?.name?.[0]?.toUpperCase()}
+                </div>
+                <div className="text-left hidden sm:block">
+                  <p className="text-sm font-semibold text-gray-900">{user?.name || "User"}</p>
+                  <p className="text-xs text-gray-500">{user?.role === "admin" ? "Administrator" : "Citizen"}</p>
+                </div>
+              </button>
+
+              {userMenuOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-neutral-200 animate-slide-down"
+                  onMouseLeave={() => setUserMenuOpen(false)}
+                >
+                  <div className="p-4 border-b border-neutral-200">
+                    <p className="font-semibold text-gray-900">{user?.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {user?.role === "admin" ? "🛡️ Administrator" : "👤 Citizen Account"}
+                    </p>
+                  </div>
+                  <div className="p-2 space-y-1">
+                    <Link
+                      to="/profile"
+                      className="flex items-center gap-3 px-3 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors"
+                    >
+                      <User size={18} />
+                      Profile Settings
+                    </Link>
+                    {user?.role === "admin" && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-3 px-3 py-2 text-gray-700 hover:bg-blue-50 hover:text-blue-900 rounded-lg transition-colors"
+                      >
+                        <ShieldCheck size={18} />
+                        Admin Panel
+                      </Link>
+                    )}
+                  </div>
+                  <div className="p-2 border-t border-neutral-200">
+                    <button
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-3 px-3 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium"
+                    >
+                      <LogOut size={18} />
+                      Logout
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Mobile Menu Toggle */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="lg:hidden p-2 text-gray-700 hover:bg-neutral-100 rounded-lg transition-colors"
             >
-              {l.icon}
-              {l.label}
-            </Link>
-          ))}
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-xl transition-colors mt-1"
-          >
-            <LogOut size={14} />
-            Logout
-          </button>
+              {mobileOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
-      )}
-    </nav>
+
+        {/* Mobile Menu */}
+        {mobileOpen && (
+          <div className="lg:hidden bg-white border-t-2 border-neutral-100 shadow-lg animate-slide-down">
+            <div className="section-container py-4 space-y-2">
+              {links.map((link) => (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-all ${
+                    location.pathname === link.to
+                      ? "bg-blue-50 text-blue-900 border-l-4 border-blue-600"
+                      : "text-gray-700 hover:bg-blue-50"
+                  }`}
+                >
+                  {link.icon}
+                  {link.label}
+                </Link>
+              ))}
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-lg font-medium transition-colors"
+              >
+                <LogOut size={18} />
+                Logout
+              </button>
+            </div>
+          </div>
+        )}
+      </nav>
+    </>
   );
 }
