@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { MapPin, Image as ImageIcon, User, Mail, Phone, CheckCircle } from "lucide-react";
+import { MapPin, Image as ImageIcon, User, Mail, Phone, CheckCircle, Shield } from "lucide-react";
 import api from "../api/axios";
 import { IssueMetadataBadges, IssueSeverityPanel } from "../components/issues/IssueBadges";
 import { useAuth } from "../context/AuthContext";
@@ -184,9 +184,9 @@ export default function IssueDetailPage() {
       <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-xl font-semibold text-slate-800 mb-4">Status Timeline</h2>
         <div className="flex flex-col gap-4">
-          <Step active={statusIndex >= 0} label="Pending - Team reviewing your report" />
-          <Step active={statusIndex >= 1} label="In Progress - Team working on the issue" />
-          <Step active={statusIndex >= 2} label="Resolved - Issue has been fixed" />
+          <Step active={statusIndex >= 0} label="Pending - Awaiting review and assessment" />
+          <Step active={statusIndex >= 1} label="In Progress - Resolution work actively underway" />
+          <Step active={statusIndex >= 2} label="Resolved - Issue has been successfully closed" />
         </div>
       </section>
 
@@ -219,10 +219,17 @@ export default function IssueDetailPage() {
             {comments.map((item) => (
               <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="font-medium text-slate-800">{item.name}</p>
-                  <span className="text-xs text-slate-500 capitalize">{item.role}</span>
+                  <div className="flex items-center gap-2">
+                    {item.role === 'admin' && <Shield size={14} className="text-blue-600" />}
+                    <p className={`font-medium ${item.role === 'admin' ? 'text-blue-900' : 'text-slate-800'}`}>
+                      {item.role === "admin" ? "Municipal Authority" : item.name}
+                    </p>
+                  </div>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${item.role === 'admin' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>
+                    {item.role === 'admin' ? 'Official' : item.role}
+                  </span>
                 </div>
-                <p className="text-sm text-slate-700">{item.comment}</p>
+                <p className="text-sm text-slate-700 leading-relaxed">{item.comment}</p>
                 <p className="mt-2 text-xs text-slate-400">
                   {new Date(item.created_at).toLocaleDateString()}
                 </p>

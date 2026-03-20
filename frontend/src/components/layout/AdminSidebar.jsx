@@ -25,60 +25,66 @@ export default function AdminSidebar() {
   const SidebarContent = () => (
     <>
       {/* Header */}
-      <div className="mb-8 pb-6 border-b border-neutral-200">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="w-8 h-8 rounded-lg bg-blue-900 text-white font-bold flex items-center justify-center text-sm">
+      <div className="h-20 border-b border-slate-200 flex items-center px-6 mb-8 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-blue-900 text-white font-bold flex items-center justify-center text-sm shadow-md">
             ⚙️
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-600">Government</p>
-            <p className="text-sm font-bold text-neural-900">Admin Panel</p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500 leading-tight">Government</p>
+            <p className="text-sm font-bold text-slate-900 leading-tight">Admin Panel</p>
           </div>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="space-y-2 flex-1">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === "/admin"}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm transition-colors ${
-                  isActive
-                    ? "bg-blue-900 text-white"
-                    : "text-neutral-700 hover:bg-neutral-100"
-                }`
-              }
-            >
-              <Icon size={18} />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto custom-scrollbar">
+        {items.map((item) => (
+          <NavLink
+            key={item.label}
+            to={item.to}
+            end={item.to === "/admin"}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm group ${
+                isActive
+                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
+                  : "text-slate-500 hover:bg-slate-100/80 hover:text-slate-800"
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <item.icon size={20} className={`shrink-0 ${isActive ? "text-white" : "text-slate-400 group-hover:text-blue-600"}`} />
+                <span>{item.label}</span>
+                {isActive && (
+                  <div className="ml-auto w-1.5 h-1.5 rounded-full bg-white opacity-80" />
+                )}
+              </>
+            )}
+          </NavLink>
+        ))}
       </nav>
 
-      {/* User Info Card */}
-      <div className="mt-8 pt-6 border-t border-neutral-200">
-        <div className="card-base p-4 mb-4">
-          <p className="font-semibold text-neutral-900 text-sm">{user?.name || "Administrator"}</p>
-          <p className="text-xs text-neutral-600">{user?.email || "admin@civic.gov"}</p>
-          <p className="text-xs text-green-700 font-medium mt-2 flex items-center gap-1">
-            <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-            Online
-          </p>
+      {/* User Profile / Logout */}
+      <div className="p-4 border-t border-slate-200 shrink-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-9 h-9 shrink-0 rounded-full bg-blue-100 text-blue-900 flex items-center justify-center font-bold text-sm ring-2 ring-white shadow-sm">
+              {(user?.name || "A")[0].toUpperCase()}
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="text-sm font-bold text-neutral-900 leading-tight truncate">{user?.name || "Admin"}</span>
+              <span className="text-xs text-neutral-500 leading-tight truncate">{user?.email || "admin@civic.gov"}</span>
+            </div>
+          </div>
+          <button
+            onClick={onLogout}
+            title="Logout"
+            className="p-2 ml-2 shrink-0 text-slate-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 rounded-lg transition-all"
+          >
+            <LogOut size={18} />
+          </button>
         </div>
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center justify-center gap-2 btn-danger text-sm"
-        >
-          <LogOut size={16} />
-          Logout
-        </button>
       </div>
     </>
   );

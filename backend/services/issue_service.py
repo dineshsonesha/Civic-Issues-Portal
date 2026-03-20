@@ -47,13 +47,18 @@ def _notify(cursor, user_id, issue_id, title, message):
 def save_issue_image(file):
     image_filename = None
     if file and file.filename and allowed_file(file.filename):
+        ext = file.filename.rsplit(".", 1)[1].lower()
         if Config.USE_CLOUDINARY:
-            import cloudinary.uploader
-
-            result = cloudinary.uploader.upload(file, folder="civic_issues")
-            image_filename = result["secure_url"]
+            try:
+                import cloudinary.uploader
+                result = cloudinary.uploader.upload(file, folder="civic_issues")
+                image_filename = result["secure_url"]
+            except Exception as e:
+                print(f"Cloudinary upload failed: {e}. Falling back to local storage.")
+                image_filename = f"{uuid.uuid4().hex}.{ext}"
+                file.seek(0)
+                file.save(os.path.join(Config.UPLOAD_FOLDER, image_filename))
         else:
-            ext = file.filename.rsplit(".", 1)[1].lower()
             image_filename = f"{uuid.uuid4().hex}.{ext}"
             file.save(os.path.join(Config.UPLOAD_FOLDER, image_filename))
     return image_filename

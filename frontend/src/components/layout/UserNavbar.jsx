@@ -2,6 +2,7 @@ import { Bell, ChevronDown, LogOut, Menu, MapPin, Plus, Home, FileText, Clock, X
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
+import { UserButton } from "@clerk/react";
 import api from "../../api/axios";
 
 const publicItems = [
@@ -89,7 +90,10 @@ export default function UserNavbar() {
     return () => { document.body.style.overflow = ""; };
   }, [open]);
 
-  const userDisplayName = useMemo(() => user?.name?.split(" ")?.[0] || "Citizen", [user?.name]);
+  const userDisplayName = useMemo(() => {
+    if (clerkUser) return clerkUser.firstName || clerkUser.username || clerkUser.fullName?.split(" ")?.[0] || "Citizen";
+    return user?.name?.split(" ")?.[0] || "Citizen";
+  }, [clerkUser, user?.name]);
 
   const onLogout = async () => {
     await logout();
@@ -130,9 +134,9 @@ export default function UserNavbar() {
       <div className="tricolor-strip" />
 
       {/* ─── Main Navbar ──────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 bg-white shadow-sm border-b border-slate-200">
-        <div className="section-container">
-          <div className="flex items-center justify-between py-3">
+      <nav className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white shadow-sm">
+        <div className="mx-auto max-w-[1400px] px-6">
+          <div className="flex h-20 items-center justify-between">
 
             {/* Logo */}
             <Link to="/" aria-label="Home">
@@ -179,7 +183,7 @@ export default function UserNavbar() {
                 <div ref={notificationRef} className="relative">
                   <button
                     onClick={() => setShowNotifications(!showNotifications)}
-                    className="relative flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition-colors"
+                    className="relative flex items-center justify-center w-9 h-9 rounded-lg bg-white text-slate-600 hover:bg-slate-50 transition-colors"
                     aria-label="Notifications"
                   >
                     <Bell size={17} />
@@ -238,38 +242,28 @@ export default function UserNavbar() {
                   <Link to="/register" className="btn-gov-primary text-sm">Register</Link>
                 </div>
               ) : (
-                <div ref={userMenuRef} className="relative">
-                  <button
-                    onClick={() => setShowUserMenu(!showUserMenu)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 transition-colors"
+                <div className="flex items-center gap-3 ml-2">
+                  <span className="hidden sm:inline text-sm font-semibold text-slate-800 tracking-tight">
+                    {userDisplayName}
+                  </span>
+                  <div className="border-l border-slate-200 h-6 hidden sm:block mx-1"></div>
+                  <UserButton
+                    afterSignOutUrl="/"
+                    appearance={{
+                      elements: {
+                        userButtonAvatarBox: "w-8 h-8 rounded-full ring-2 ring-blue-900/20 shadow-sm transition-transform hover:scale-105",
+                        userButtonPopoverCard: "shadow-2xl border border-slate-200 font-inter",
+                      }
+                    }}
                   >
-                    {clerkUser?.imageUrl ? (
-                      <img src={clerkUser.imageUrl} alt="Profile" className="w-7 h-7 rounded-full object-cover ring-2 ring-blue-900/20" />
-                    ) : (
-                      <div className="w-7 h-7 rounded-full bg-blue-900 text-white flex items-center justify-center text-xs font-bold">
-                        {userDisplayName[0]?.toUpperCase()}
-                      </div>
-                    )}
-                    <span className="hidden sm:inline text-sm font-medium text-slate-800">{userDisplayName}</span>
-                    <ChevronDown size={14} className={`text-slate-500 transition-transform ${showUserMenu ? "rotate-180" : ""}`} />
-                  </button>
-
-                  {showUserMenu && (
-                    <div className="absolute right-0 top-12 w-52 bg-white rounded-xl border border-slate-200 shadow-xl animate-slide-down z-50 overflow-hidden">
-                      <div className="px-4 py-3 bg-blue-50 border-b border-blue-100">
-                        <p className="text-sm font-semibold text-blue-900">{user?.name}</p>
-                        <p className="text-xs text-slate-500 mt-0.5 truncate">{user?.email}</p>
-                      </div>
-                      <Link to="/my-issues" onClick={() => setShowUserMenu(false)}
-                        className="flex items-center gap-2 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors">
-                        <FileText size={15} /> My Complaints
-                      </Link>
-                      <button onClick={onLogout}
-                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-slate-100">
-                        <LogOut size={15} /> Logout
-                      </button>
-                    </div>
-                  )}
+                    <UserButton.MenuItems>
+                      <UserButton.Link
+                        label="My Complaints"
+                        labelIcon={<FileText size={14} className="text-slate-500" />}
+                        href="/my-issues"
+                      />
+                    </UserButton.MenuItems>
+                  </UserButton>
                 </div>
               )}
 
@@ -284,7 +278,7 @@ export default function UserNavbar() {
             </div>
           </div>
         </div>
-      </header>
+      </nav>
 
       {/* ─── Mobile Menu Overlay ──────────────────────────────── */}
       {open && (

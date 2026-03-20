@@ -12,19 +12,25 @@ app = Flask(__name__)
 app.config.from_object(Config)
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = False
 
-raw_cors = os.getenv("CORS_ORIGIN") or os.getenv("FRONTEND_URL", "http://localhost:5173")
-allowed_origins = [origin.strip() for origin in raw_cors.split(",") if origin.strip()]
+from flask import jsonify
 
-if Config.FLASK_ENV != "production":
-    for local_origin in ["http://localhost:5173", "http://localhost:5174"]:
-        if local_origin not in allowed_origins:
-            allowed_origins.append(local_origin)
+raw_cors = os.getenv("CORS_ORIGIN", "*")
+allowed_origins = [origin.strip() for origin in raw_cors.split(",") if origin.strip()]
 
 CORS(
     app,
-    resources={r"/api/*": {"origins": allowed_origins}},
-    supports_credentials=True,
+    resources={r"/api/*": {"origins": "*"}},
+    supports_credentials=False, # Wildcard origins cannot support credentials natively in all browsers, but Clerk handles auth via headers mostly. Wait, JWT uses bearer headers which doesn't need cross-origin cookies.
 )
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    app.logger.error(f"Unhandled Exception: {str(e)}", exc_info=True)
+    response = jsonify({"error": str(e), "message": "Internal Server Error"})
+    response.status_code = 500
+    # Ensure CORS headers are injected even on 500 errors
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    return response
 jwt = JWTManager(app)
 
 os.makedirs(Config.UPLOAD_FOLDER, exist_ok=True)

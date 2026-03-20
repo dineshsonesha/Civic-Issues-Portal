@@ -64,13 +64,13 @@ def register_user(user):
 def login_user(email, password):
     r = requests.post(f"{BASE}/auth/login", json={"email": email, "password": password}, timeout=10)
     if r.status_code == 200:
-        return r.json().get("access_token")
+        return r.json().get("token") or r.json().get("access_token")
     print(f"  ✗ Login failed for {email}: {r.text[:80]}")
     return None
 
 def post_issue(issue, token):
     headers = {"Authorization": f"Bearer {token}"}
-    r = requests.post(f"{BASE}/issues", json=issue, headers=headers, timeout=10)
+    r = requests.post(f"{BASE}/issues", data=issue, headers=headers, timeout=10)
     if r.status_code in (200, 201):
         issue_id = r.json().get("id") or r.json().get("issue_id")
         print(f"    ✓ Issue posted: [{issue['severity'].upper()}] {issue['title'][:50]}…")

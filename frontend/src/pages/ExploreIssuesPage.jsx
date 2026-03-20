@@ -133,7 +133,7 @@ export default function ExploreIssuesPage() {
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && fetchIssues()}
                   placeholder="Search by title or description…"
-                  className="gov-input pl-9"
+                  className="gov-input pl-9 w-full"
                 />
               </div>
 
@@ -207,10 +207,20 @@ export default function ExploreIssuesPage() {
             const sevColor     = severityColors[issue.severity] || "#64748B";
 
             return (
-              <article key={issue.id} className="card-gov p-5">
-                <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+              <article key={issue.id} className="card-gov p-5 flex flex-col sm:flex-row gap-5">
+                {issue.image && (
+                  <div className="w-full sm:w-32 md:w-40 h-32 shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-50">
+                    <img 
+                      src={issue.image.startsWith("http") ? issue.image : `${import.meta.env.VITE_API_URL?.replace("/api", "") || "http://localhost:5000"}/uploads/${issue.image}`} 
+                      alt={issue.title} 
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  </div>
+                )}
+                <div className="flex-1 min-w-0 flex flex-col md:flex-row md:items-start md:justify-between gap-4">
                   {/* Left: issue info */}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 relative">
                     <div className="flex flex-wrap items-center gap-2 mb-2">
                       <span className={`badge-status ${getStatusBadgeClass(issue.status)}`}>
                         {issue.status?.replace(/_/g, " ")}
